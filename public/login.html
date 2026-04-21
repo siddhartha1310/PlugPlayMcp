@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-0HC4YD9CLH"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        gtag('config', 'G-0HC4YD9CLH');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - PlugPlayMCP</title>
+    <!-- Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <!-- Styles -->
+    <link rel="stylesheet" href="styles/main.css">
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 400px;
+            padding: var(--space-4);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: var(--space-8);
+        }
+
+        .brand-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-2);
+            font-size: var(--font-size-2xl);
+            font-weight: var(--font-weight-bold);
+            margin-bottom: var(--space-2);
+            color: var(--color-text-primary);
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: var(--color-text-secondary);
+            margin: var(--space-6) 0;
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-bold);
+            letter-spacing: 0.1em;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--color-border-default);
+        }
+
+        .divider span {
+            padding: 0 var(--space-4);
+        }
+
+        .full-width {
+            width: 100%;
+        }
+
+        .link-text {
+            color: var(--color-text-link);
+            font-size: var(--font-size-sm);
+            cursor: pointer;
+            font-weight: var(--font-weight-medium);
+        }
+
+        .status-alert {
+            margin-top: var(--space-4);
+            padding: var(--space-3);
+            border-radius: var(--radius-md);
+            font-size: var(--font-size-sm);
+            display: none;
+            text-align: center;
+        }
+
+        .status-alert.error {
+            background: rgba(248, 81, 73, 0.1);
+            color: var(--color-accent-red);
+            border: 1px solid rgba(248, 81, 73, 0.2);
+        }
+
+        .status-alert.success {
+            background: rgba(63, 185, 80, 0.1);
+            color: var(--color-accent-green);
+            border: 1px solid rgba(63, 185, 80, 0.2);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+</head>
+
+<body>
+    <a href="index.html"
+        style="position: absolute; top: 24px; right: 24px; color: white; display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 14px; text-decoration: none; opacity: 0.8; transition: opacity 0.2s;"
+        onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'">
+        <i data-feather="home" style="width: 16px; height: 16px;"></i> Home
+    </a>
+    <div class="auth-container">
+        <!-- Logo Header -->
+        <div class="auth-header">
+            <div class="brand-logo"
+                style="color: #3399ff; font-family: 'Orbitron', sans-serif; text-transform: uppercase; letter-spacing: 1px;">
+                <i data-feather="grid"></i> PlugPlayMCP
+            </div>
+            <p class="text-muted">Manage your MCP servers and tools</p>
+        </div>
+
+        <!-- Auth Card -->
+        <div class="card">
+            <!-- Login View -->
+            <div id="loginView">
+                <h2 class="page-title"
+                    style="font-size: var(--font-size-xl); text-align: center; font-weight: var(--font-weight-bold); text-transform: uppercase; letter-spacing: 0.05em;">
+                    Welcome back</h2>
+
+                <!-- Google Button -->
+                <div style="display: flex; justify-content: center; margin-bottom: var(--space-4);">
+                    <div id="googleSignInButton"></div>
+                </div>
+
+                <div class="divider"><span>OR</span></div>
+
+                <form onsubmit="event.preventDefault(); handleEmailLogin();">
+                    <div class="form-group">
+                        <label class="form-label">Email address</label>
+                        <input type="email" id="loginEmail" class="input" placeholder="name@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <div class="d-flex" style="justify-content: space-between;">
+                            <label class="form-label">Password</label>
+                            <a href="#" class="link-text" style="font-size: var(--font-size-xs);">Forgot password?</a>
+                        </div>
+                        <input type="password" id="loginPassword" class="input" placeholder="••••••••" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary full-width">Sign in</button>
+                </form>
+
+                <div class="mt-4" style="text-align: center; font-size: var(--font-size-sm);">
+                    <span class="text-muted">Don't have an account?</span>
+                    <a href="#" onclick="toggleView()" class="link-text">Sign up</a>
+                </div>
+            </div>
+
+            <!-- Register View (Hidden) -->
+            <div id="registerView" class="hidden">
+                <h2 class="page-title"
+                    style="font-size: var(--font-size-xl); text-align: center; font-weight: var(--font-weight-bold); text-transform: uppercase; letter-spacing: 0.05em;">
+                    Create account</h2>
+
+                <form onsubmit="event.preventDefault(); handleEmailRegister();" style="margin-top: var(--space-6);">
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" id="registerName" class="input" placeholder="John Doe" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email address</label>
+                        <input type="email" id="registerEmail" class="input" placeholder="name@example.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" id="registerPassword" class="input" placeholder="Min. 8 characters"
+                            required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Confirm Password</label>
+                        <input type="password" id="registerConfirmPassword" class="input" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary full-width">Create account</button>
+                </form>
+
+                <div class="mt-4" style="text-align: center; font-size: var(--font-size-sm);">
+                    <span class="text-muted">Already have an account?</span>
+                    <a href="#" onclick="toggleView()" class="link-text">Sign in</a>
+                </div>
+            </div>
+
+            <!-- Status Messages -->
+            <div id="statusAlert" class="status-alert"></div>
+        </div>
+    </div>
+
+    <!-- Logic -->
+    <script>
+        feather.replace();
+        // const GOOGLE_CLIENT_ID = 'YOUR_GOOGLE_CLIENT_ID_HERE'; // Fetched from /api/config now
+        const API_BASE_URL = window.location.origin;
+
+        // --- Toggle ---
+        function toggleView() {
+            const login = document.getElementById('loginView');
+            const register = document.getElementById('registerView');
+            const isLogin = !login.classList.contains('hidden');
+
+            if (isLogin) {
+                login.classList.add('hidden');
+                register.classList.remove('hidden');
+            } else {
+                login.classList.remove('hidden');
+                register.classList.add('hidden');
+            }
+            hideStatus();
+        }
+
+        // --- Auth ---
+        window.onload = async function () {
+            const token = localStorage.getItem('jwt_token');
+            if (token) window.location.href = '/dashboard.html';
+
+            try {
+                const configRes = await fetch('/api/config');
+                const config = await configRes.json();
+                const GOOGLE_CLIENT_ID = config.googleClientId;
+
+                const initGoogle = () => {
+                    if (window.google && GOOGLE_CLIENT_ID) {
+                        google.accounts.id.initialize({
+                            client_id: GOOGLE_CLIENT_ID,
+                            callback: handleGoogleCredential
+                        });
+                        google.accounts.id.renderButton(
+                            document.getElementById('googleSignInButton'),
+                            { theme: 'outline', size: 'large', type: 'standard', width: 320 }
+                        );
+                    } else if (!GOOGLE_CLIENT_ID) {
+                        console.warn('Google Client ID not configured');
+                        document.getElementById('googleSignInButton').innerHTML = '<div style="color:var(--color-text-secondary);font-size:12px;">Google Login not configured</div>';
+                    }
+                };
+
+                if (window.google) initGoogle();
+                else setTimeout(initGoogle, 500);
+
+            } catch (e) {
+                console.error('Failed to load config', e);
+            }
+        };
+
+        async function handleGoogleCredential(response) {
+            showStatus('Verifying...', 'normal');
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/auth/google`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ idToken: response.credential })
+                });
+                const data = await res.json();
+                processAuth(res, data);
+            } catch (e) {
+                showStatus('Network error', 'error');
+            }
+        }
+
+        async function handleEmailLogin() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            if (!email || !password) return showStatus('Please enter email and password', 'error');
+
+            showStatus('Signing in...', 'normal');
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                processAuth(res, data);
+            } catch (e) {
+                showStatus('Connection failed', 'error');
+            }
+        }
+
+        async function handleEmailRegister() {
+            const name = document.getElementById('registerName').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const confirm = document.getElementById('registerConfirmPassword').value;
+
+            if (!name || !email || !password) return showStatus('All fields are required', 'error');
+            if (password !== confirm) return showStatus('Passwords do not match', 'error');
+            if (password.length < 8) return showStatus('Password too short (min 8 chars)', 'error');
+
+            showStatus('Creating account...', 'normal');
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+                const data = await res.json();
+                processAuth(res, data);
+            } catch (e) {
+                showStatus('Connection failed', 'error');
+            }
+        }
+
+        function processAuth(res, data) {
+            if (res.ok && data.success) {
+                localStorage.setItem('jwt_token', data.token);
+                localStorage.setItem('user_info', JSON.stringify(data.user));
+                showStatus('Success! Redirecting...', 'success');
+                setTimeout(() => window.location.href = '/dashboard.html', 800);
+            } else {
+                showStatus(data.error || 'Authentication failed', 'error');
+            }
+        }
+
+        // --- UI Helpers ---
+        function showStatus(msg, type) {
+            const el = document.getElementById('statusAlert');
+            el.textContent = msg;
+            el.style.display = 'block';
+            el.className = 'status-alert ' + (type === 'normal' ? '' : type);
+        }
+
+        function hideStatus() {
+            document.getElementById('statusAlert').style.display = 'none';
+        }
+    </script>
+    <!-- Chat Bubble -->
+    <div class="interaction-bubble" id="feedbackFab">
+        <i data-feather="message-circle" style="width: 28px; height: 28px;"></i>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div id="feedbackModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Contact Us</h3>
+                <button class="modal-close" id="closeFbBtn"><i data-feather="x"></i></button>
+            </div>
+            <form onsubmit="event.preventDefault(); submitFeedback();">
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="fbName" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="fbEmail" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Message</label>
+                    <textarea id="fbMessage" class="input" style="min-height: 100px; resize: vertical;"
+                        required></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeFeedbackModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="fbSubmitBtn">Send Message</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // API Configuration
+        // API_BASE_URL is already defined in the page head/script
+
+        // Feedback Logic
+        window.openFeedbackModal = function () {
+            const modal = document.getElementById('feedbackModal');
+            if (modal) modal.classList.add('active');
+        };
+
+        window.closeFeedbackModal = function () {
+            const modal = document.getElementById('feedbackModal');
+            if (modal) modal.classList.remove('active');
+        };
+
+        const fabBtn = document.getElementById('feedbackFab');
+        if (fabBtn) fabBtn.addEventListener('click', window.openFeedbackModal);
+
+        const closeBtn = document.getElementById('closeFbBtn');
+        if (closeBtn) closeBtn.addEventListener('click', window.closeFeedbackModal);
+
+        async function submitFeedback() {
+            const btn = document.getElementById('fbSubmitBtn');
+            const originalText = btn.innerText;
+            btn.innerText = 'Sending...';
+            btn.disabled = true;
+
+            const name = document.getElementById('fbName').value;
+            const email = document.getElementById('fbEmail').value;
+            const message = document.getElementById('fbMessage').value;
+
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/feedback`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, message })
+                });
+
+                if (res.ok) {
+                    alert('Message sent successfully! Thank you.');
+                    closeFeedbackModal();
+                    document.getElementById('fbMessage').value = '';
+                } else {
+                    const data = await res.json();
+                    alert('Failed to send: ' + (data.error || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Connection error.');
+                console.error(e);
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        };
+
+        // Initialize Feather
+        if (window.feather) feather.replace();
+    </script>
+</body>
+
+</html>

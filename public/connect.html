@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-0HC4YD9CLH"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+
+        gtag('config', 'G-0HC4YD9CLH');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connect Client - PlugPlayMCP</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <style>
+        .action-btn-group {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .action-btn-group .btn {
+            padding: 4px 8px;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .auth-badge {
+            font-size: 11px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 99px;
+        }
+
+        .auth-badge.authorized {
+            color: var(--color-success);
+            background: rgba(63, 185, 80, 0.15);
+        }
+
+        .auth-badge.missing {
+            color: var(--color-accent-red);
+            background: rgba(248, 81, 73, 0.15);
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--color-text-secondary);
+            padding-bottom: var(--space-2);
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            color: var(--color-text-primary);
+            border-bottom-color: var(--color-accent-blue);
+        }
+
+        .guide-content {
+            display: none;
+        }
+
+        .guide-content.active {
+            display: block;
+        }
+    </style>
+
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="navbar-container">
+                <a href="dashboard.html" class="navbar-brand"
+                    style="color: #3399ff; font-family: 'Orbitron', sans-serif; text-transform: uppercase; letter-spacing: 1px;">
+                    <i data-feather="grid"></i> PlugPlayMCP
+                </a>
+                <div class="navbar-nav">
+                    <a href="dashboard.html" class="nav-link">Dashboard</a>
+                    <a href="mcp-servers.html" class="nav-link">Servers</a>
+                    <a href="tools.html" class="nav-link">Tools</a>
+                    <a href="api-keys.html" class="nav-link">Keys</a>
+                    <a href="logs.html" class="nav-link">Audit</a>
+                    <a href="connect.html" class="nav-link active">Connect</a>
+                    <a href="profile.html" class="nav-link">
+                        <i data-feather="user" class="icon"></i> Profile
+                    </a>
+                    <a href="#" onclick="localStorage.removeItem('jwt_token'); window.location.href='login.html'"
+                        class="nav-link">
+                        <i data-feather="log-out" class="icon"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Connect MCP Client</h1>
+                    <p class="page-description">Configure your IDEs and AI agents to use your servers</p>
+
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+                    <details id="advancedSettings" style="font-size: 11px; text-align: right; position: relative;">
+                        <summary
+                            style="cursor: pointer; color: var(--color-text-secondary); user-select: none; margin-bottom: 4px;">
+                            Advanced Settings</summary>
+                        <div
+                            style="background: var(--color-bg-secondary); border: 1px solid var(--color-border-default); padding: 12px; border-radius: 6px; position: absolute; right: 0; top: 24px; width: 300px; z-index: 100; text-align: left; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);">
+                            <div style="margin-bottom: 8px;">
+                                <label
+                                    style="display: block; margin-bottom: 4px; color: var(--color-text-primary);">Runtime
+                                    URL</label>
+                                <input type="text" id="configRuntimeUrl" class="input"
+                                    style="width: 100%; padding: 4px 8px; font-size: 11px;" placeholder="https://...">
+                                <small style="display: block; color: var(--color-text-tertiary); margin-top: 2px;">The
+                                    endpoint for SSE connections</small>
+                            </div>
+                            <div style="margin-bottom: 12px;">
+                                <label
+                                    style="display: block; margin-bottom: 4px; color: var(--color-text-primary);">Gateway
+                                    Package</label>
+                                <input type="text" id="configGatewayPackage" class="input"
+                                    style="width: 100%; padding: 4px 8px; font-size: 11px;"
+                                    placeholder="supergateway@latest">
+                                <small style="display: block; color: var(--color-text-tertiary); margin-top: 2px;">NPM
+                                    package for the gateway</small>
+                            </div>
+                            <button class="btn btn-secondary" onclick="resetConfigDefaults()"
+                                style="width: 100%; font-size: 10px;">Reset to Defaults</button>
+                        </div>
+                    </details>
+                    <div class="action-btn-group">
+                        <button class="btn btn-primary" onclick="downloadAllConfigs()">
+                            <i data-feather="download" style="width:14px; margin-right:4px;"></i> Download All
+                            Configs
+                        </button>
+                        <button class="btn btn-secondary" onclick="copyAllConfigs()">
+                            <i data-feather="copy" style="width:14px; margin-right:4px;"></i> Copy All
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom: var(--space-6);">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Server</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Configuration Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="serversTableBody">
+                            <tr>
+                                <td colspan="3" style="text-align: center; padding: var(--space-8);">Loading
+                                    servers...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Persistent Troubleshooting Guide (Simplified) -->
+            <div class="card" style="border-color: rgba(210, 153, 34, 0.3); background: rgba(210, 153, 34, 0.02);">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <i data-feather="help-circle" style="color: #d29922; width: 20px;"></i>
+                        <h2 style="font-size: var(--font-size-md); font-weight: bold;">Quick Troubleshooting</h2>
+                    </div>
+                    <button class="btn btn-secondary" onclick="openGuide()" style="font-size: 11px;">
+                        <i data-feather="book-open" style="width:14px; margin-right:4px;"></i> Connection Guide
+                    </button>
+                </div>
+                <div
+                    style="font-size: 12px; color: var(--color-text-secondary); display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+                    <div>
+                        <strong>How to Connect:</strong><br>
+                        1. Locate your server below.<br>
+                        2. Click <strong>Connect</strong> to get the config.<br>
+                        3. Follow the modal instructions.
+                    </div>
+                    <div><strong>Troubleshooting:</strong><br>
+                        - Hard refresh (Ctrl+F5) if data is missing.<br>
+                        - Check your <code>mcp_sk_...</code> key.<br>
+                        - Windows? Use <code>npx.cmd</code>.
+                    </div>
+                    <div>
+                        <strong>What is 'supergateway'?</strong><br>
+                        It's a bridge that lets local tools (like AI Client) talk to cloud servers. It handles the
+                        connection security for you.
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Connection Guide Modal -->
+    <div id="guideModal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
+                    <i data-feather="book-open" style="width: 18px;"></i>
+                    Connection Guide used for <span id="modalServerName"
+                        style="color: var(--color-accent-blue);"></span>
+                </h3>
+                <button class="modal-close" onclick="closeModal()"><i data-feather="x"></i></button>
+            </div>
+
+            <div
+                style="border-bottom: 1px solid var(--color-border-default); display: flex; gap: var(--space-4); margin-bottom: var(--space-4); overflow-x: auto;">
+                <button class="tab-btn active" id="tab-prereqs" onclick="showTab('prereqs')">Prerequisites</button>
+                <button class="tab-btn" id="tab-antigravity" onclick="showTab('antigravity')">Antigravity</button>
+                <button class="tab-btn" id="tab-AI Client" onclick="showTab('AI Client')">MCP Client</button>
+                <button class="tab-btn" id="tab-openai" onclick="showTab('openai')">OpenAI (Python)</button>
+                <button class="tab-btn" id="tab-manual" onclick="showTab('manual')">Manual Command</button>
+                <button class="tab-btn" id="tab-troubleshoot" onclick="showTab('troubleshoot')">Troubleshooting</button>
+            </div>
+
+            <!-- Prerequisites Tab -->
+            <div id="content-prereqs" class="guide-content active">
+                <div
+                    style="background: rgba(51, 153, 255, 0.1); border: 1px solid rgba(51, 153, 255, 0.2); border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+                    <h4
+                        style="color: white; margin-top: 0; margin-bottom: 12px; font-size: 14px; display: flex; align-items: center; gap: 8px;">
+                        <i data-feather="download" style="width: 16px;"></i> Install Supergateway
+                    </h4>
+                    <p style="font-size: 12px; color: var(--color-text-secondary); margin-bottom: 12px;">
+                        To connect clients like <strong>MCP Client</strong>, you need the <code>supergateway</code>
+                        bridge installed on your computer.
+                    </p>
+
+                    <div style="margin-bottom: 16px;">
+                        <div style="font-size: 11px; font-weight: 600; color: #e6edf3; margin-bottom: 4px;">1. Check
+                            Node.js</div>
+                        <div style="font-size: 11px; color: var(--color-text-secondary);">Ensure you have Node.js
+                            installed (Run <code>node -v</code> in terminal).</div>
+                    </div>
+
+                    <div>
+                        <div style="font-size: 11px; font-weight: 600; color: #e6edf3; margin-bottom: 4px;">2. Install
+                            Bridge</div>
+                        <div
+                            style="background: #0d1117; padding: 10px; border-radius: 6px; border: 1px solid var(--color-border-default); display: flex; justify-content: space-between; align-items: center;">
+                            <code
+                                style="color: #3fb950; font-family: 'Fira Code', monospace; font-size: 11px;">npm install -g supergateway</code>
+                            <button class="btn btn-secondary" onclick="copyText('npm install -g supergateway')"
+                                style="font-size: 10px; padding: 2px 6px;">Copy</button>
+                        </div>
+                    </div>
+                </div>
+                <p style="font-size: 11px; color: var(--color-text-secondary); font-style: italic;">
+                    Already installed? You can skip this and go to the <strong>MCP Client</strong> tab.
+                </p>
+            </div>
+
+            <!-- Antigravity Tab -->
+            <div id="content-antigravity" class="guide-content">
+                <div
+                    style="display: inline-block; background: rgba(63, 185, 80, 0.15); color: #3fb950; font-size: 10px; padding: 2px 6px; border-radius: 12px; border: 1px solid rgba(63, 185, 80, 0.3); margin-bottom: 12px;">
+                    Direct Connection (No Bridge Needed)</div>
+                <p style="font-size: 12px; color: var(--color-text-secondary); margin-bottom: 12px;">
+                    Antigravity integrates directly with MCP. Add this your agent's configuration:
+                </p>
+                <div
+                    style="background: #0d1117; padding: 12px; border-radius: 6px; border: 1px solid var(--color-border-default); position: relative; margin-bottom: 16px;">
+                    <button class="btn btn-secondary"
+                        style="position: absolute; right: 8px; top: 8px; padding: 2px 8px; font-size: 10px;"
+                        onclick="copyValue('fullJsonPre')">Copy</button>
+                    <pre id="fullJsonPre"
+                        style="color: #e6edf3; font-family: 'Fira Code', monospace; font-size: 11px; margin: 0; white-space: pre-wrap; overflow-x: auto;"></pre>
+                </div>
+            </div>
+
+            <!-- AI Client Tab -->
+            <div id="content-AI Client" class="guide-content">
+                <div
+                    style="display: inline-block; background: rgba(51, 153, 255, 0.15); color: #3399ff; font-size: 10px; padding: 2px 6px; border-radius: 12px; border: 1px solid rgba(51, 153, 255, 0.3); margin-bottom: 12px;">
+                    Requires Supergateway Bridge</div>
+                <p style="font-size: 12px; color: var(--color-text-secondary); margin-bottom: 12px;">
+                    <strong>Step 1 (One-time):</strong> Install the bridge: <code
+                        style="background: #21262d; padding: 2px 4px; border-radius: 4px;">npm install -g supergateway</code>
+                    <br><br>
+                    <strong>Step 2:</strong> Add this to your MCP Client config:
+                </p>
+
+                <div
+                    style="background: #0d1117; padding: 12px; border-radius: 6px; border: 1px solid var(--color-border-default); position: relative; margin-bottom: 16px;">
+                    <button class="btn btn-secondary"
+                        style="position: absolute; right: 8px; top: 8px; padding: 2px 8px; font-size: 10px;"
+                        onclick="copyValue('AI ClientConfigPre')">Copy</button>
+                    <pre id="AI ClientConfigPre"
+                        style="color: #e6edf3; font-family: 'Fira Code', monospace; font-size: 11px; margin: 0; white-space: pre-wrap; overflow-x: auto;"></pre>
+                </div>
+
+                <div style="font-size: 12px; background: var(--color-bg-secondary); padding: 12px; border-radius: 6px;">
+                    <strong>Config File Locations:</strong>
+                    <ul style="margin-top: 4px; padding-left: 20px; color: var(--color-text-secondary);">
+                        <li><strong>Windows:</strong> <code>%APPDATA%\AI Client\AI Client_desktop_config.json</code></li>
+                        <li><strong>macOS:</strong>
+                            <code>~/Library/Application Support/AI Client/AI Client_desktop_config.json</code>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- OpenAI Tab -->
+            <div id="content-openai" class="guide-content">
+                <div
+                    style="display: inline-block; background: rgba(63, 185, 80, 0.15); color: #3fb950; font-size: 10px; padding: 2px 6px; border-radius: 12px; border: 1px solid rgba(63, 185, 80, 0.3); margin-bottom: 12px;">
+                    Direct Connection (No Bridge Needed)</div>
+                <p style="font-size: 12px; color: var(--color-text-secondary); margin-bottom: 12px;">
+                    If you are building custom agents with the OpenAI SDK, you can use the SSE transport directly:
+                </p>
+                <div
+                    style="background: #0d1117; padding: 12px; border-radius: 6px; border: 1px solid var(--color-border-default); position: relative; margin-bottom: 16px;">
+                    <button class="btn btn-secondary"
+                        style="position: absolute; right: 8px; top: 8px; padding: 2px 8px; font-size: 10px;"
+                        onclick="copyValue('pythonCodePre')">Copy</button>
+                    <pre id="pythonCodePre"
+                        style="color: #e6edf3; font-family: 'Fira Code', monospace; font-size: 11px; margin: 0; white-space: pre-wrap; overflow-x: auto;"></pre>
+                </div>
+            </div>
+
+            <!-- Manual Tab -->
+            <div id="content-manual" class="guide-content">
+                <p style="font-size: 12px; color: var(--color-text-secondary); margin-bottom: 12px;">
+                    Run this command directly in your terminal to test the connection or run the server capability
+                    manually.
+                </p>
+                <div style="margin-bottom: 12px;">
+                    <label style="font-size: 11px; font-weight: bold; display: block; margin-bottom: 4px;">CMD
+                        (Windows)</label>
+                    <div
+                        style="background: #0d1117; padding: 8px; border-radius: 4px; border: 1px solid var(--color-border-default); position: relative;">
+                        <button class="btn btn-secondary"
+                            style="position: absolute; right: 4px; top: 4px; padding: 2px 6px; font-size: 9px;"
+                            onclick="copyValue('cmdCommand')">Copy</button>
+                        <code id="cmdCommand" style="color: #40c463; font-size: 11px; word-break: break-all;"></code>
+                    </div>
+                </div>
+                <div>
+                    <label style="font-size: 11px; font-weight: bold; display: block; margin-bottom: 4px;">Bash /
+                        macOS</label>
+                    <div
+                        style="background: #0d1117; padding: 8px; border-radius: 4px; border: 1px solid var(--color-border-default); position: relative;">
+                        <button class="btn btn-secondary"
+                            style="position: absolute; right: 4px; top: 4px; padding: 2px 6px; font-size: 9px;"
+                            onclick="copyValue('bashCommand')">Copy</button>
+                        <code id="bashCommand" style="color: #40c463; font-size: 11px; word-break: break-all;"></code>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Troubleshooting Tab -->
+            <div id="content-troubleshoot" class="guide-content">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Issue</th>
+                            <th>Potential Cause</th>
+                            <th>Solution</th>
+                        </tr>
+                    </thead>
+                    <tbody style="font-size: 12px;">
+                        <tr>
+                            <td>Timeout Error</td>
+                            <td>Server is sleeping or unreachable.</td>
+                            <td>Check if the URL is correct and the server is active.</td>
+                        </tr>
+                        <tr>
+                            <td>401 Unauthorized</td>
+                            <td>Invalid API Key.</td>
+                            <td>Re-generate your key in the Keys section.</td>
+                        </tr>
+                        <tr>
+                            <td>No Tools Found</td>
+                            <td>Handshake failed.</td>
+                            <td>Ensure you have authorized the server and defined tools.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: var(--space-6); text-align: right;">
+                <button class="btn btn-primary" onclick="closeModal()" style="width: 100%;">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer style="padding: 24px 0; border-top: 1px solid #303030; margin-top: auto; background-color: transparent;">
+        <div
+            style="max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 24px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <i data-feather="grid" style="color: #3399ff; width: 16px; height: 16px;"></i>
+                <span
+                    style="color: #8b949e; font-family: 'Orbitron', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0.5px;">PlugPlayMCP</span>
+            </div>
+            <div style="display: flex; gap: 24px;">
+                <a href="#" onclick="openAboutModal(event)"
+                    style="color: #8b949e; text-decoration: none; font-size: 13px; transition: color 0.2s;"
+                    onmouseover="this.style.color='#ffffff'" onmouseout="this.style.color='#8b949e'">About</a>
+                <a href="#" onclick="openPrivacyModal(event)"
+                    style="color: #8b949e; text-decoration: none; font-size: 13px; transition: color 0.2s;"
+                    onmouseover="this.style.color='#ffffff'" onmouseout="this.style.color='#8b949e'">Privacy</a>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- About Modal -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content" style="max-width: 800px; max-height: 85vh; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <h3 class="modal-title">About PlugPlayMCP</h3>
+                <button class="modal-close" onclick="closeAboutModal()"><i data-feather="x"></i></button>
+            </div>
+            <div class="modal-body" style="overflow-y: auto; padding: 24px; color: #d0d7de; line-height: 1.6;">
+                <p style="font-size: 16px; margin-bottom: 24px;">PlugPlayMCP is a Model Context Protocol integration
+                    platform built to bridge the gap between AI systems and real-world applications . As artificial
+                    intelligence continues to evolve, the need for seamless, secure, and flexible integration tooling
+                    has never been more critical.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">The Vision</h2>
+                <p>In the rapidly advancing landscape of AI and language models, developers face a common challenge:
+                    connecting powerful AI capabilities with existing tools, APIs, and workflows. PlugPlayMCP addresses
+                    this by providing a unified gateway that makes MCP integration straightforward, secure, and scalable
+                    .</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">What Makes It
+                    Different</h2>
+                <p>PlugPlayMCP isn't just another integration tool. It's designed with security-first principles,
+                    featuring AES-256-GCM encryption for API keys, OAuth2 authentication, and a flexible architecture
+                    that adapts to your needs . Whether you're experimenting with AI agents or building production-grade
+                    applications, the platform handles the complexity of managing multiple integrations while keeping
+                    your credentials safe.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">The Philosophy</h2>
+                <p>Technology should empower, not complicate. PlugPlayMCP is built on the belief that developers working
+                    at the frontier of AI shouldn't waste time on infrastructure—they should focus on building the
+                    future. This platform removes the friction between idea and implementation, letting you concentrate
+                    on what matters: creating intelligent, context-aware applications.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Continuous Evolution
+                </h2>
+                <p>AI technology moves fast, and so does PlugPlayMCP. The platform evolves alongside emerging standards
+                    and protocols in the AI ecosystem, incorporating feedback from real-world use cases and staying
+                    aligned with the latest developments in model context protocols and AI integration patterns .</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Built for Builders
+                </h2>
+                <p>Whether you're a researcher exploring new AI capabilities, a developer prototyping the next
+                    breakthrough application, or someone pushing the boundaries of what's possible with language models,
+                    PlugPlayMCP provides the foundation you need to move quickly and securely.</p>
+
+                <div
+                    style="margin-top: 32px; padding: 16px; background: rgba(51, 153, 255, 0.1); border-radius: 6px; border: 1px solid rgba(51, 153, 255, 0.2);">
+                    <h3 style="font-size: 16px; color: #58a6ff; margin-top: 0; margin-bottom: 8px;">Contact</h3>
+                    <p style="margin-bottom: 0;">LinkedIn: <a
+                            href="https://www.linkedin.com/in/siddhartha-mangsatabam-2927ab55" target="_blank"
+                            style="color: #58a6ff;">www.linkedin.com/in/siddhartha-mangsatabam-2927ab55</a></p>
+                </div>
+            </div>
+            <div class="modal-footer"
+                style="padding: 16px 24px; border-top: 1px solid #303030; display: flex; justify-content: flex-end;">
+                <button class="btn btn-primary" onclick="closeAboutModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Privacy Modal -->
+    <div id="privacyModal" class="modal">
+        <div class="modal-content" style="max-width: 800px; max-height: 85vh; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <h3 class="modal-title">Privacy Policy</h3>
+                <button class="modal-close" onclick="closePrivacyModal()"><i data-feather="x"></i></button>
+            </div>
+            <div class="modal-body" style="overflow-y: auto; padding: 24px; color: #d0d7de; line-height: 1.6;">
+                <h1
+                    style="font-size: 24px; color: white; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #303030;">
+                    Privacy Policy for PlugPlayMCP</h1>
+                <p><strong>Effective Date:</strong> February 5, 2026<br><strong>Last Updated:</strong> February 5, 2026
+                </p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Introduction</h2>
+                <p>PlugPlayMCP ("we," "our," or "the Application") is committed to protecting your privacy . This
+                    Privacy Policy explains how we collect, use, store, and protect your information when you use our
+                    Model Context Protocol integration platform .</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Information We Collect
+                </h2>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Account Information
+                </h3>
+                <ul>
+                    <li>Email address (if using Google OAuth2 authentication)</li>
+                    <li>Google profile information (name, profile picture) when you authenticate via Google Sign-In</li>
+                    <li>Authentication tokens and session data</li>
+                </ul>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Technical Data</h3>
+                <ul>
+                    <li>API keys for third-party services (encrypted using AES-256-GCM encryption)</li>
+                    <li>Database connection strings</li>
+                    <li>Configuration settings for MCP tools and prompts</li>
+                    <li>Server logs and error reports</li>
+                    <li>Usage statistics and application performance data</li>
+                </ul>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">User-Generated
+                    Content</h3>
+                <ul>
+                    <li>Custom tool configurations and specifications</li>
+                    <li>Prompt templates and definitions</li>
+                    <li>Feedback submitted through the application</li>
+                    <li>Runtime execution logs</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">How We Use Your
+                    Information</h2>
+                <p>We use the collected information to:</p>
+                <ul>
+                    <li>Authenticate and authorize access to your account</li>
+                    <li>Securely store and manage your API keys for third-party integrations</li>
+                    <li>Provide MCP gateway functionality and tool execution</li>
+                    <li>Maintain and improve application performance</li>
+                    <li>Debug errors and troubleshoot issues</li>
+                    <li>Communicate important updates about the service</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Data Storage and
+                    Security</h2>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Encryption</h3>
+                <ul>
+                    <li>All API keys are encrypted at rest using AES-256-GCM encryption with a secure encryption key
+                    </li>
+                    <li>JWT tokens are signed with a secret key for session management</li>
+                    <li>Database connections use secure PostgreSQL protocols</li>
+                </ul>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Data Location</h3>
+                <ul>
+                    <li>Your data is stored in PostgreSQL databases on our secure servers</li>
+                    <li>We do not transfer your data to third parties except as necessary for service operation</li>
+                </ul>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Security Measures
+                </h3>
+                <ul>
+                    <li>Industry-standard encryption protocols</li>
+                    <li>Secure authentication mechanisms (JWT, OAuth2)</li>
+                    <li>Regular security updates and dependency management</li>
+                    <li>Access controls and authorization checks</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Third-Party Services
+                </h2>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Google OAuth2</h3>
+                <p>When you authenticate using Google Sign-In, we receive limited profile information according to
+                    Google's OAuth2 protocol . Please review <a href="https://policies.google.com/privacy"
+                        style="color: #58a6ff;">Google's Privacy Policy</a> for information about their data practices.
+                </p>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">External API
+                    Integrations</h3>
+                <p>The application facilitates connections to third-party APIs through MCP tools . Your API keys for
+                    these services are encrypted and stored securely. We do not access or use these keys except to
+                    execute your requested operations.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Data Retention</h2>
+                <ul>
+                    <li>Account data is retained while your account remains active</li>
+                    <li>API keys and configurations are retained until you explicitly delete them</li>
+                    <li>Execution logs may be retained for debugging and performance monitoring purposes</li>
+                    <li>You can request deletion of your data at any time</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Your Rights</h2>
+                <p>You have the right to:</p>
+                <ul>
+                    <li>Access your stored data</li>
+                    <li>Update or correct your information</li>
+                    <li>Delete your account and associated data</li>
+                    <li>Export your configurations and tool definitions</li>
+                    <li>Opt-out of optional data collection</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Cookies and Tracking
+                </h2>
+                <p>The application uses session cookies for authentication purposes. We do not use third-party tracking
+                    or advertising cookies.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Children's Privacy
+                </h2>
+                <p>PlugPlayMCP is not intended for users under the age of 13. We do not knowingly collect personal
+                    information from children.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Changes to This
+                    Privacy Policy</h2>
+                <p>We may update this Privacy Policy periodically. Significant changes will be communicated through
+                    email or application notifications. Continued use of the application after changes constitutes
+                    acceptance of the updated policy.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Legal Compliance</h2>
+                <p>We are committed to complying with applicable data protection regulations including GDPR, CCPA, and
+                    other relevant privacy laws in your jurisdiction.</p>
+
+                <div
+                    style="margin-top: 32px; padding: 16px; background: rgba(51, 153, 255, 0.1); border-radius: 6px; border: 1px solid rgba(51, 153, 255, 0.2);">
+                    <h3 style="font-size: 16px; color: #58a6ff; margin-top: 0; margin-bottom: 8px;">Contact Information
+                    </h3>
+                    <p>For privacy concerns, data requests, or questions about this policy, please contact us at:</p>
+                    <ul style="margin-bottom: 0;">
+                        <li>Contact: <a href="#" onclick="closePrivacyModal(); openFeedbackModal(); return false;"
+                                style="color: #58a6ff;">Contact Us Form</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer"
+                style="padding: 16px 24px; border-top: 1px solid #303030; display: flex; justify-content: flex-end;">
+                <button class="btn btn-primary" onclick="closePrivacyModal()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Us Modal -->
+    <div id="feedbackModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Contact Us</h3>
+                <button class="modal-close" id="closeFbBtn"><i data-feather="x"></i></button>
+            </div>
+            <form onsubmit="event.preventDefault(); submitFeedback();">
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="fbName" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="fbEmail" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Message</label>
+                    <textarea id="fbMessage" class="input" style="min-height: 100px; resize: vertical;"
+                        required></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeFeedbackModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="fbSubmitBtn">Send Message</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        feather.replace();
+        const API_BASE_URL = window.location.origin;
+        const token = localStorage.getItem('jwt_token');
+        if (!token) window.location.href = 'login.html';
+
+        let servers = [];
+        let defaultRuntimeUrl = `${window.location.protocol}//${window.location.host}/runtime/sse`;
+        let defaultGatewayPackage = 'supergateway@latest';
+        let activeServerId = null;
+
+        // Init
+        async function init() {
+            // Fix stale localhost default in localStorage
+            const stored = localStorage.getItem('custom_runtime_url');
+            if (stored && stored.includes('127.0.0.1') && !window.location.hostname.includes('127.0.0.1')) {
+                localStorage.removeItem('custom_runtime_url');
+            }
+
+            await loadConfigDefaults(); // Fetch backend defaults
+            await syncKeysFromDatabase(); // Auto-sync keys from database to localStorage
+            await loadServers();
+        }
+
+        // Auto-sync API keys from database to localStorage
+        async function syncKeysFromDatabase() {
+            try {
+                console.log('🔄 Starting auto-sync of API keys...');
+                const res = await fetch(`${API_BASE_URL}/api/keys/reveal-all`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                console.log('📡 API Response status:', res.status, res.ok ? '✓' : '✗');
+
+                if (res.ok) {
+                    const data = await res.json();
+                    console.log('📦 API Response data:', data);
+
+                    if (data.success && data.keys) {
+                        // Store each key in localStorage
+                        data.keys.forEach(({ serverId, apiKey }) => {
+                            localStorage.setItem(`mcp_key_${serverId}`, apiKey);
+                            console.log(`  ✓ Stored key for server: ${serverId}`);
+                        });
+                        console.log(`✅ Synced ${data.keys.length} API key(s) to localStorage`);
+                    } else {
+                        console.warn('⚠️ No keys found in response or success=false');
+                    }
+                } else {
+                    console.warn('❌ Failed to sync keys from database:', res.status);
+                }
+            } catch (e) {
+                console.error('💥 Error syncing keys from database:', e);
+                // Don't block page load on sync failure
+            }
+        }
+
+        async function loadConfigDefaults() {
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/config`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.runtimeUrl) defaultRuntimeUrl = data.runtimeUrl;
+                    if (data.gatewayPackage) defaultGatewayPackage = data.gatewayPackage;
+                }
+            } catch (e) {
+                console.warn('Failed to load config defaults, using hardcoded fallbacks', e);
+            }
+            populateConfigInputs();
+        }
+
+        function populateConfigInputs() {
+            const storedRuntime = localStorage.getItem('custom_runtime_url');
+            const storedPackage = localStorage.getItem('custom_gateway_package');
+
+            document.getElementById('configRuntimeUrl').value = storedRuntime || defaultRuntimeUrl;
+            document.getElementById('configGatewayPackage').value = storedPackage || defaultGatewayPackage;
+        }
+
+        window.resetConfigDefaults = () => {
+            localStorage.removeItem('custom_runtime_url');
+            localStorage.removeItem('custom_gateway_package');
+            populateConfigInputs();
+            // Close Details
+            document.getElementById('advancedSettings').removeAttribute('open');
+        };
+
+        // Fetch Data
+        async function loadServers() {
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/mcp/servers`, { headers: { 'Authorization': `Bearer ${token}` } });
+                if (res.ok) {
+                    const data = await res.json();
+                    servers = data.servers || [];
+                    if (data.runtimeUrl) runtimeUrl = data.runtimeUrl;
+                    renderTable();
+                } else {
+                    document.getElementById('serversTableBody').innerHTML = '<tr><td colspan="3" style="text-align:center; color: var(--color-danger-fg);">Failed to load servers</td></tr>';
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('serversTableBody');
+            if (servers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">No available servers. Create one first!</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = servers.map(s => {
+                const storedKey = localStorage.getItem(`mcp_key_${s.id}`);
+                const hasKey = !!storedKey;
+
+                return `<tr>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                             <div style="width: 32px; height: 32px; background: rgba(56, 139, 253, 0.1); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--color-accent-blue);">
+                                <i data-feather="server" style="width: 16px;"></i>
+                            </div>
+                            <span style="font-weight: 500;">${escapeHtml(s.name)}</span>
+                        </div>
+                    </td>
+                    <td>
+                        ${hasKey ?
+                        `<span class="auth-badge authorized" title="Key stored in browser"><i data-feather="check" style="width:10px;"></i> Authorized</span>` :
+                        `<span class="auth-badge missing" title="Generate key in API Keys page"><i data-feather="alert-circle" style="width:10px;"></i> Missing Key</span>`
+                    }
+                    </td>
+                    <td>
+                         <div class="action-btn-group">
+                            <button class="btn btn-secondary" onclick="downloadSingleConfig('${s.id}')" title="Download JSON">
+                                <i data-feather="download" style="width:14px;"></i> Download
+                            </button>
+                            <button class="btn btn-secondary" onclick="copySingleConfig('${s.id}')" title="Copy Config JSON">
+                                <i data-feather="copy" style="width:14px;"></i> Copy Config
+                            </button>
+                            ${hasKey ?
+                        `` :
+                        `<a href="api-keys.html" class="btn btn-secondary" style="color: var(--color-accent-blue);">
+                                    Generate Key
+                                </a>`
+                    }
+                        </div>
+                        <div id="test-result-${s.id}" style="font-size: 10px; text-align: right; margin-top: 4px; display: none;"></div>
+                    </td>
+                </tr>`;
+            }).join('');
+            feather.replace();
+        }
+
+        // Logic
+        async function getConfigObjects(serverId) {
+            const server = servers.find(s => s.id === serverId);
+            if (!server) return null;
+
+            // Save current config values
+            const runtimeUrlInput = document.getElementById('configRuntimeUrl').value.trim();
+            const gatewayPackageInput = document.getElementById('configGatewayPackage').value.trim();
+
+            localStorage.setItem('custom_runtime_url', runtimeUrlInput);
+            localStorage.setItem('custom_gateway_package', gatewayPackageInput);
+
+            const key = localStorage.getItem(`mcp_key_${server.id}`) || 'YOUR_API_KEY_HERE';
+            const serverSlug = server.name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+
+            let effectiveRuntimeUrl = runtimeUrlInput || defaultRuntimeUrl;
+
+            // Standard JSON / Antigravity
+            const fullConfig = {
+                mcpServers: {
+                    [serverSlug]: {
+                        url: effectiveRuntimeUrl,
+                        headers: { Authorization: `Bearer ${key}` }
+                    }
+                }
+            };
+
+            // AI Client Config
+            const AI ClientConfig = {
+                [serverSlug]: {
+                    command: "npx.cmd",
+                    args: [
+                        "-y",
+                        gatewayPackageInput || defaultGatewayPackage,
+                        "--sse",
+                        effectiveRuntimeUrl,
+                        "--oauth2Bearer",
+                        key
+                    ]
+                }
+            };
+
+            // Python Code
+            const pythonCode = `from openai import OpenAI
+from mcp.client.sse import sse_client
+
+# Connect to ${server.name}
+async with sse_client(
+    "${effectiveRuntimeUrl}", 
+    headers={"Authorization": "Bearer ${key}"}
+) as (read, write):
+    print("Connected to ${server.name}!")
+    # Your agent logic here
+    pass`;
+
+            // Commands
+            const cmdBase = `${gatewayPackageInput || defaultGatewayPackage} --sse "${effectiveRuntimeUrl}" --oauth2Bearer "${key}"`;
+            const cmdWin = `npx.cmd -y ${cmdBase}`;
+            const cmdBash = `npx -y ${cmdBase}`;
+
+            return { server, fullConfig, AI ClientConfig, cmdWin, cmdBash, pythonCode };
+        }
+
+        async function downloadSingleConfig(id) {
+            const data = await getConfigObjects(id);
+            if (!data) return;
+
+            // Use AI Client/Stdio config as default download
+            const configToDownload = {
+                mcpServers: data.AI ClientConfig
+            };
+
+            const blob = new Blob([JSON.stringify(configToDownload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `mcp_${data.server.name.replace(/\s+/g, '_').toLowerCase()}.json`;
+            a.click();
+        }
+
+        async function copySingleConfig(id) {
+            const data = await getConfigObjects(id);
+            if (!data) return;
+
+            // Use AI Client/Stdio config as default copy
+            const configToCopy = {
+                mcpServers: data.AI ClientConfig
+            };
+
+            navigator.clipboard.writeText(JSON.stringify(configToCopy, null, 2));
+            alert('Configuration JSON copied to clipboard!');
+        }
+
+        async function testConnection(id) {
+            const btn = document.getElementById(`test-btn-${id}`);
+            const resDiv = document.getElementById(`test-result-${id}`);
+            const originalContent = btn.innerHTML;
+
+            btn.innerHTML = '<i data-feather="loader" class="spin" style="width:14px;"></i> Testing...';
+            feather.replace();
+            btn.disabled = true;
+            resDiv.style.display = 'none';
+
+            try {
+                const server = servers.find(s => s.id === id);
+                const key = localStorage.getItem(`mcp_key_${id}`);
+
+                // Assume runtimeUrl ends in /sse, health is at /health replacing /sse
+                // Or if runtimeUrl is root, we assume /health?
+                let healthUrl = runtimeUrl.replace('/sse', '/health');
+                if (healthUrl === runtimeUrl) healthUrl = runtimeUrl.replace(/\/+$/, '') + '/health'; // Fallback
+
+                const res = await fetch(healthUrl, {
+                    headers: { 'Authorization': `Bearer ${key}` }
+                });
+
+                if (res.ok) {
+                    alert('Connected successfully!');
+                } else {
+                    const err = await res.json().catch(() => ({}));
+                    resDiv.innerHTML = `<span style="color: var(--color-accent-red);"><i data-feather="x" style="width:10px;"></i> Failed (${res.status})</span>`;
+                    resDiv.style.display = 'block';
+                }
+            } catch (e) {
+                resDiv.innerHTML = `<span style="color: var(--color-accent-red);"><i data-feather="wifi-off" style="width:10px;"></i> Unreachable</span>`;
+                resDiv.style.display = 'block';
+            }
+
+            btn.innerHTML = originalContent;
+            btn.disabled = false;
+            feather.replace();
+        }
+
+        async function openGuide(id) {
+            // If no ID passed, use first server if available
+            if (!id && servers.length > 0) id = servers[0].id;
+
+            const data = await getConfigObjects(id);
+            if (!data) return;
+
+            document.getElementById('modalServerName').textContent = data.server.name;
+            document.getElementById('AI ClientConfigPre').textContent = JSON.stringify(data.AI ClientConfig, null, 2).slice(2, -2); // Remove outer braces
+            document.getElementById('fullJsonPre').textContent = JSON.stringify(data.fullConfig, null, 2);
+            if (document.getElementById('pythonCodePre')) {
+                document.getElementById('pythonCodePre').textContent = data.pythonCode;
+            }
+            document.getElementById('cmdCommand').textContent = data.cmdWin;
+            document.getElementById('bashCommand').textContent = data.cmdBash;
+
+            document.getElementById('guideModal').classList.add('active');
+            showTab('antigravity'); // Default tab
+        }
+
+        function closeModal() {
+            document.getElementById('guideModal').classList.remove('active');
+        }
+
+        function showTab(tabId) {
+            document.querySelectorAll('.guide-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+            document.getElementById('content-' + tabId).classList.add('active');
+            document.getElementById('tab-' + tabId).classList.add('active');
+        }
+
+        function copyValue(elementId) {
+            const el = document.getElementById(elementId);
+            navigator.clipboard.writeText(el.textContent);
+
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.textContent = 'Copied!';
+            setTimeout(() => btn.textContent = originalText, 1500);
+        }
+
+        async function getAllConfigs() {
+            const mergedMcpServers = {};
+            let count = 0;
+
+            for (const s of servers) {
+                const data = await getConfigObjects(s.id);
+                if (data && data.AI ClientConfig) {
+                    Object.assign(mergedMcpServers, data.AI ClientConfig);
+                    count++;
+                }
+            }
+
+            if (count === 0) return null;
+
+            return {
+                mcpServers: mergedMcpServers
+            };
+        }
+
+        async function downloadAllConfigs() {
+            const config = await getAllConfigs();
+            if (!config) {
+                alert('No servers found or no authorized keys available.');
+                return;
+            }
+
+            const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'mcp_config_all.json';
+            a.click();
+        }
+
+        async function copyAllConfigs() {
+            const config = await getAllConfigs();
+            if (!config) {
+                alert('No servers found or no authorized keys available.');
+                return;
+            }
+            navigator.clipboard.writeText(JSON.stringify(config, null, 2));
+            alert('Combined configuration for all servers copied to clipboard!');
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        // Expose
+        window.downloadAllConfigs = downloadAllConfigs;
+        window.copyAllConfigs = copyAllConfigs;
+
+        // Expose to window
+        window.downloadSingleConfig = downloadSingleConfig;
+        window.copySingleConfig = copySingleConfig;
+        window.openGuide = openGuide;
+        window.closeModal = closeModal;
+        window.showTab = showTab;
+        window.copyValue = copyValue;
+
+        init();
+    </script>
+</body>
+
+</html>

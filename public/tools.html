@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-0HC4YD9CLH"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+
+        gtag('config', 'G-0HC4YD9CLH');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Tools - PlugPlayMCP</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="navbar-container">
+                <a href="dashboard.html" class="navbar-brand"
+                    style="color: #3399ff; font-family: 'Orbitron', sans-serif; text-transform: uppercase; letter-spacing: 1px;">
+                    <i data-feather="grid"></i> PlugPlayMCP
+                </a>
+                <div class="navbar-nav">
+                    <a href="dashboard.html" class="nav-link">Dashboard</a>
+                    <a href="mcp-servers.html" class="nav-link">Servers</a>
+                    <a href="tools.html" class="nav-link active">Tools</a>
+                    <a href="api-keys.html" class="nav-link">Keys</a>
+                    <a href="logs.html" class="nav-link">Audit</a>
+                    <a href="connect.html" class="nav-link">Connect</a>
+                    <a href="profile.html" class="nav-link">
+                        <i data-feather="user" class="icon"></i> Profile
+                    </a>
+                    <a href="#" onclick="localStorage.removeItem('jwt_token'); window.location.href='login.html'"
+                        class="nav-link">
+                        <i data-feather="log-out" class="icon"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Tool Management</h1>
+                    <p class="page-description">Define capabilities for your agents</p>
+                </div>
+                <div style="display: flex; gap: var(--space-2);">
+                    <button class="btn btn-secondary" onclick="openImportModal()">
+                        <i data-feather="upload-cloud" class="icon"></i> Import
+                    </button>
+                    <button class="btn btn-primary" onclick="openAddModal()">
+                        <i data-feather="plus" class="icon"></i> Create New Tool
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="card"
+                style="margin-bottom: var(--space-6); padding: var(--space-4); display: flex; gap: var(--space-4); flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px; position: relative;">
+                    <i data-feather="search"
+                        style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--color-text-secondary); width: 16px;"></i>
+                    <input type="text" id="searchTools" class="input" placeholder="Search tools..."
+                        style="padding-left: 36px;" oninput="filterTools()">
+                </div>
+                <select id="serverFilter" class="input" style="width: auto; min-width: 180px;" onchange="filterTools()">
+                    <option value="all">All Servers</option>
+                </select>
+            </div>
+
+            <!-- Tools Table -->
+            <div class="table-container"
+                style="background: var(--color-bg-secondary); border-radius: var(--radius-lg); overflow-x: auto; border: 1px solid var(--color-border-default);">
+                <table class="table"
+                    style="width: 100%; min-width: 900px; border-collapse: collapse; table-layout: fixed;">
+                    <thead>
+                        <tr
+                            style="background: var(--color-bg-primary); border-bottom: 2px solid var(--color-border-default); text-align: left;">
+                            <th
+                                style="width: 20%; padding: var(--space-4); color: var(--color-text-secondary); font-size: 12px; text-transform: uppercase;">
+                                Tool / Server</th>
+                            <th
+                                style="width: 25%; padding: var(--space-4); color: var(--color-text-secondary); font-size: 12px; text-transform: uppercase;">
+                                Capabilities</th>
+                            <th
+                                style="width: 30%; padding: var(--space-4); color: var(--color-text-secondary); font-size: 12px; text-transform: uppercase;">
+                                Endpoint</th>
+                            <th
+                                style="width: 10%; padding: var(--space-4); color: var(--color-text-secondary); font-size: 12px; text-transform: uppercase;">
+                                Auth</th>
+                            <th
+                                style="width: 15%; padding: var(--space-4); text-align: right; color: var(--color-text-secondary); font-size: 12px; text-transform: uppercase;">
+                                Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="toolsGrid">
+                        <!-- Populated via JS (id kept as toolsGrid for compatibility during refactor, but it's a tbody now) -->
+                        <tr>
+                            <td colspan="5" style="text-align: center; padding: 2rem;">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" style="text-align: center; padding: var(--space-20); display: none;">
+                <div
+                    style="width: 64px; height: 64px; background: var(--color-bg-secondary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto var(--space-6);">
+                    <i data-feather="tool" style="width: 32px; height: 32px; color: var(--color-text-secondary);"></i>
+                </div>
+                <h3 style="font-size: var(--font-size-xl); font-weight: bold; margin-bottom: var(--space-2);">No tools
+                    found</h3>
+                <p style="color: var(--color-text-secondary); margin-bottom: var(--space-8);">Get started by creating
+                    your first tool definition.</p>
+                <button class="btn btn-primary" onclick="openAddModal()">Create Tool</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Modal -->
+    <div id="addToolModal" class="modal">
+        <div class="modal-content" style="max-width: 900px; width: 95%;">
+            <div class="modal-header">
+                <h3 class="modal-title">Define New Tool</h3>
+                <button class="modal-close"><i data-feather="x"></i></button>
+            </div>
+            <div style="padding: var(--space-6); overflow-y: auto; max-height: 80vh;">
+                <form id="addToolForm">
+                    <div class="form-group">
+                        <label class="form-label">Tool Name</label>
+                        <input type="text" name="name" class="input" placeholder="e.g. getWeather" required
+                            pattern="[a-zA-Z0-9_-]+">
+                        <small
+                            style="color: var(--color-text-tertiary); font-size: 11px; margin-top: 4px; display: block;">Alphanumeric
+                            characters, underscores, and dashes only.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label"
+                            style="display: flex; justify-content: space-between; align-items: center;">
+                            Capabilities
+                            <button type="button" class="btn btn-secondary"
+                                onclick="addCapabilityRow('addCapsContainer')"
+                                style="padding: 2px 8px; font-size: 11px;">+ Add Capability</button>
+                        </label>
+                        <div id="addCapsContainer" style="display: flex; flex-direction: column; gap: var(--space-2);">
+                            <!-- Rows injected by JS -->
+                        </div>
+                        <small
+                            style="color: var(--color-text-tertiary); font-size: 11px; margin-top: 4px; display: block;">
+                            Define what this tool can do (e.g., "Fetches real-time weather data").
+                        </small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">MCP Server</label>
+                        <select name="serverId" id="serverSelect" class="input" required>
+                            <option value="" disabled selected>Select a server...</option>
+                        </select>
+                    </div>
+
+                    <div style="display: flex; gap: var(--space-4);">
+                        <div class="form-group" style="flex: 2;">
+                            <label class="form-label">URL Template (Endpoint)</label>
+                            <input type="text" name="url_template" class="input"
+                                placeholder="https://api.example.com/data?q={{query}}" required>
+                            <small
+                                style="color: var(--color-text-tertiary); font-size: 11px; margin-top: 4px; display: block;">
+                                Use {{param}} for dynamic values from schema
+                            </small>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">Method</label>
+                            <select name="http_method" class="input">
+                                <option value="GET">GET</option>
+                                <option value="POST">POST</option>
+                                <option value="PUT">PUT</option>
+                                <option value="DELETE">DELETE</option>
+                                <option value="PATCH">PATCH</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">Auth Config</label>
+                            <select name="external_api_config_id" class="input api-config-select">
+                                <option value="">None</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label"
+                            style="display: flex; justify-content: space-between; align-items: center;">
+                            Request Specification (Input Parameters)
+                            <button type="button" class="btn btn-secondary" onclick="addParamRow('addParamsContainer')"
+                                style="padding: 2px 8px; font-size: 11px;">+ Add Parameter</button>
+                        </label>
+                        <div id="addParamsContainer"
+                            style="display: flex; flex-direction: column; gap: var(--space-2);">
+                            <!-- Rows injected by JS -->
+                        </div>
+                        <div class="form-group" style="margin-top: var(--space-4);">
+                            <label class="form-label" style="font-size: 11px; color: var(--color-text-tertiary);">Raw
+                                Request JSON Schema</label>
+                            <textarea id="addParamsRaw" class="input" rows="4"
+                                style="font-family: monospace; font-size: 11px; background: var(--color-bg-primary);"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-group"
+                        style="margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--color-border-default);">
+                        <label class="form-label"
+                            style="display: flex; justify-content: space-between; align-items: center;">
+                            Response Specification (Output Parameters)
+                            <button type="button" class="btn btn-secondary"
+                                onclick="addParamRow('addResponseParamsContainer')"
+                                style="padding: 2px 8px; font-size: 11px;">+ Add Response Param</button>
+                        </label>
+                        <div id="addResponseParamsContainer"
+                            style="display: flex; flex-direction: column; gap: var(--space-2);">
+                            <!-- Rows injected by JS -->
+                        </div>
+                        <div class="form-group" style="margin-top: var(--space-4);">
+                            <label class="form-label" style="font-size: 11px; color: var(--color-text-tertiary);">Raw
+                                Response JSON Schema</label>
+                            <textarea id="addResponseParamsRaw" class="input" rows="4"
+                                style="font-family: monospace; font-size: 11px; background: var(--color-bg-primary);"></textarea>
+                        </div>
+                        <small
+                            style="color: var(--color-text-tertiary); font-size: 11px; margin-top: 4px; display: block;">
+                            Define the structure of the data returned by this tool.
+                        </small>
+                    </div>
+
+                </form>
+            </div>
+            <div class="modal-footer"
+                style="padding: var(--space-4); border-top: 1px solid var(--color-border-default); display: flex; justify-content: flex-end; gap: var(--space-3);">
+                <button class="btn btn-secondary modal-close">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitAddTool()">Create Tool</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editToolModal" class="modal">
+        <div class="modal-content" style="max-width: 900px; width: 95%;">
+            <div class="modal-header">
+                <h3 class="modal-title">Edit Tool</h3>
+                <button class="modal-close"><i data-feather="x"></i></button>
+            </div>
+            <div style="padding: var(--space-6); overflow-y: auto; max-height: 80vh;">
+                <form id="editToolForm">
+                    <input type="hidden" name="id">
+                    <div class="form-group">
+                        <label class="form-label">Tool Name</label>
+                        <input type="text" name="name" class="input" disabled
+                            style="background: var(--color-bg-secondary); cursor: not-allowed;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label"
+                            style="display: flex; justify-content: space-between; align-items: center;">
+                            Capabilities
+                            <button type="button" class="btn btn-secondary"
+                                onclick="addCapabilityRow('editCapsContainer')"
+                                style="padding: 2px 8px; font-size: 11px;">+ Add Capability</button>
+                        </label>
+                        <div id="editCapsContainer" style="display: flex; flex-direction: column; gap: var(--space-2);">
+                            <!-- Rows injected by JS -->
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: var(--space-4);">
+                        <div class="form-group" style="flex: 2;">
+                            <label class="form-label">URL Template</label>
+                            <input type="text" name="url_template" class="input" required>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">Method</label>
+                            <select name="http_method" class="input">
+                                <option value="GET">GET</option>
+                                <option value="POST">POST</option>
+                                <option value="PUT">PUT</option>
+                                <option value="DELETE">DELETE</option>
+                                <option value="PATCH">PATCH</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label class="form-label">Auth Config</label>
+                            <select name="external_api_config_id" class="input api-config-select">
+                                <option value="">None</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label"
+                            style="display: flex; justify-content: space-between; align-items: center;">
+                            Request Specification (Input Parameters)
+                            <button type="button" class="btn btn-secondary" onclick="addParamRow('editParamsContainer')"
+                                style="padding: 2px 8px; font-size: 11px;">+ Add Parameter</button>
+                        </label>
+                        <div id="editParamsContainer"
+                            style="display: flex; flex-direction: column; gap: var(--space-2);">
+                            <!-- Rows injected by JS -->
+                        </div>
+                        <div class="form-group" style="margin-top: var(--space-4);">
+                            <label class="form-label" style="font-size: 11px; color: var(--color-text-tertiary);">Raw
+                                Request JSON Schema</label>
+                            <textarea id="editParamsRaw" class="input" rows="4"
+                                style="font-family: monospace; font-size: 11px; background: var(--color-bg-primary);"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="form-group"
+                        style="margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--color-border-default);">
+                        <label class="form-label"
+                            style="display: flex; justify-content: space-between; align-items: center;">
+                            Response Specification (Output Parameters)
+                            <button type="button" class="btn btn-secondary"
+                                onclick="addParamRow('editResponseParamsContainer')"
+                                style="padding: 2px 8px; font-size: 11px;">+ Add Response Param</button>
+                        </label>
+                        <div id="editResponseParamsContainer"
+                            style="display: flex; flex-direction: column; gap: var(--space-2);">
+                            <!-- Rows injected by JS -->
+                        </div>
+                        <div class="form-group" style="margin-top: var(--space-4);">
+                            <label class="form-label" style="font-size: 11px; color: var(--color-text-tertiary);">Raw
+                                Response JSON Schema</label>
+                            <textarea id="editResponseParamsRaw" class="input" rows="4"
+                                style="font-family: monospace; font-size: 11px; background: var(--color-bg-primary);"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer"
+                style="padding: var(--space-4); border-top: 1px solid var(--color-border-default); display: flex; justify-content: space-between; align-items: center;">
+                <button class="btn btn-danger" onclick="deleteTool()">Delete Tool</button>
+                <div style="display: flex; gap: var(--space-3);">
+                    <button class="btn btn-secondary modal-close">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="submitEditTool()">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div id="importToolsModal" class="modal">
+        <div class="modal-content" style="max-width: 600px; width: 95%;">
+            <div class="modal-header">
+                <h3 class="modal-title">Import OpenAPI Spec</h3>
+                <button class="modal-close"><i data-feather="x"></i></button>
+            </div>
+            <div style="padding: var(--space-6);">
+                <form id="importToolsForm">
+                    <div class="form-group">
+                        <label class="form-label">Target Server</label>
+                        <select id="importServerSelect" class="input" required>
+                            <!-- Populated by JS -->
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">OpenAPI / Swagger Spec (JSON or YAML)</label>
+                        <div
+                            style="margin-bottom: 8px; border: 1px dashed var(--color-border-default); padding: 12px; border-radius: var(--radius-md); text-align: center; background: rgba(0,0,0,0.2);">
+                            <input type="file" id="importSpecFile" accept=".json,.yaml,.yml" class="input"
+                                style="padding: 6px; width: 100%;" onchange="handleImportFile(this)">
+                            <small style="color: var(--color-text-tertiary); display: block; margin-top: 4px;">Upload a
+                                file or paste content below</small>
+                        </div>
+                        <textarea id="importSpecContent" class="input" rows="10" placeholder="Paste your spec here..."
+                            style="font-family: monospace; font-size: 11px;"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Import Mode</label>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="radio" name="importMode" value="append" checked>
+                                <span><strong>Append</strong> - Add new tools, skip duplicates</span>
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                                <input type="radio" name="importMode" value="override">
+                                <span style="color: var(--color-accent-red);"><strong>Override</strong> - Delete ALL
+                                    existing tools for this server and replace</span>
+                            </label>
+                        </div>
+                    </div>
+                </form>
+
+                <div id="importResult"
+                    style="display: none; margin-top: var(--space-4); padding: var(--space-4); background: var(--color-bg-primary); border-radius: var(--radius-md); font-size: 12px;">
+                    <!-- Result summary -->
+                </div>
+            </div>
+            <div class="modal-footer"
+                style="padding: var(--space-4); border-top: 1px solid var(--color-border-default); display: flex; justify-content: flex-end; gap: var(--space-3);">
+                <button class="btn btn-secondary modal-close">Close</button>
+                <button type="button" class="btn btn-primary" onclick="submitImportTools()">Import Tools</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Footer -->
+    <footer style="padding: 24px 0; border-top: 1px solid #303030; margin-top: auto; background-color: transparent;">
+        <div
+            style="max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 24px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <i data-feather="grid" style="color: #3399ff; width: 16px; height: 16px;"></i>
+                <span
+                    style="color: #8b949e; font-family: 'Orbitron', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0.5px;">PlugPlayMCP</span>
+            </div>
+            <div style="display: flex; gap: 24px;">
+                <a href="#" onclick="openAboutModal(event)"
+                    style="color: #8b949e; text-decoration: none; font-size: 13px; transition: color 0.2s;"
+                    onmouseover="this.style.color='#ffffff'" onmouseout="this.style.color='#8b949e'">About</a>
+                <a href="#" onclick="openPrivacyModal(event)"
+                    style="color: #8b949e; text-decoration: none; font-size: 13px; transition: color 0.2s;"
+                    onmouseover="this.style.color='#ffffff'" onmouseout="this.style.color='#8b949e'">Privacy</a>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- About Modal -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content" style="max-width: 800px; max-height: 85vh; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <h3 class="modal-title">About PlugPlayMCP</h3>
+                <button class="modal-close" onclick="closeAboutModal()"><i data-feather="x"></i></button>
+            </div>
+            <div class="modal-body" style="overflow-y: auto; padding: 24px; color: #d0d7de; line-height: 1.6;">
+                <p style="font-size: 16px; margin-bottom: 24px;">PlugPlayMCP is a Model Context Protocol integration
+                    platform built to bridge the gap between AI systems and real-world applications . As artificial
+                    intelligence continues to evolve, the need for seamless, secure, and flexible integration tooling
+                    has never been more critical.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">The Vision</h2>
+                <p>In the rapidly advancing landscape of AI and language models, developers face a common challenge:
+                    connecting powerful AI capabilities with existing tools, APIs, and workflows. PlugPlayMCP addresses
+                    this by providing a unified gateway that makes MCP integration straightforward, secure, and scalable
+                    .</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">What Makes It
+                    Different</h2>
+                <p>PlugPlayMCP isn't just another integration tool. It's designed with security-first principles,
+                    featuring AES-256-GCM encryption for API keys, OAuth2 authentication, and a flexible architecture
+                    that adapts to your needs . Whether you're experimenting with AI agents or building production-grade
+                    applications, the platform handles the complexity of managing multiple integrations while keeping
+                    your credentials safe.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">The Philosophy</h2>
+                <p>Technology should empower, not complicate. PlugPlayMCP is built on the belief that developers working
+                    at the frontier of AI shouldn't waste time on infrastructure—they should focus on building the
+                    future. This platform removes the friction between idea and implementation, letting you concentrate
+                    on what matters: creating intelligent, context-aware applications.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Continuous Evolution
+                </h2>
+                <p>AI technology moves fast, and so does PlugPlayMCP. The platform evolves alongside emerging standards
+                    and protocols in the AI ecosystem, incorporating feedback from real-world use cases and staying
+                    aligned with the latest developments in model context protocols and AI integration patterns .</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Built for Builders
+                </h2>
+                <p>Whether you're a researcher exploring new AI capabilities, a developer prototyping the next
+                    breakthrough application, or someone pushing the boundaries of what's possible with language models,
+                    PlugPlayMCP provides the foundation you need to move quickly and securely.</p>
+
+                <div
+                    style="margin-top: 32px; padding: 16px; background: rgba(51, 153, 255, 0.1); border-radius: 6px; border: 1px solid rgba(51, 153, 255, 0.2);">
+                    <h3 style="font-size: 16px; color: #58a6ff; margin-top: 0; margin-bottom: 8px;">Contact</h3>
+                    <p style="margin-bottom: 0;">LinkedIn: <a
+                            href="https://www.linkedin.com/in/siddhartha-mangsatabam-2927ab55" target="_blank"
+                            style="color: #58a6ff;">www.linkedin.com/in/siddhartha-mangsatabam-2927ab55</a></p>
+                </div>
+            </div>
+            <div class="modal-footer"
+                style="padding: 16px 24px; border-top: 1px solid #303030; display: flex; justify-content: flex-end;">
+                <button class="btn btn-primary" onclick="closeAboutModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Privacy Modal -->
+    <div id="privacyModal" class="modal">
+        <div class="modal-content" style="max-width: 800px; max-height: 85vh; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <h3 class="modal-title">Privacy Policy</h3>
+                <button class="modal-close" onclick="closePrivacyModal()"><i data-feather="x"></i></button>
+            </div>
+            <div class="modal-body" style="overflow-y: auto; padding: 24px; color: #d0d7de; line-height: 1.6;">
+                <h1
+                    style="font-size: 24px; color: white; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #303030;">
+                    Privacy Policy for PlugPlayMCP</h1>
+                <p><strong>Effective Date:</strong> February 5, 2026<br><strong>Last Updated:</strong> February 5, 2026
+                </p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Introduction</h2>
+                <p>PlugPlayMCP ("we," "our," or "the Application") is committed to protecting your privacy . This
+                    Privacy Policy explains how we collect, use, store, and protect your information when you use our
+                    Model Context Protocol integration platform .</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Information We Collect
+                </h2>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Account Information
+                </h3>
+                <ul>
+                    <li>Email address (if using Google OAuth2 authentication)</li>
+                    <li>Google profile information (name, profile picture) when you authenticate via Google Sign-In</li>
+                    <li>Authentication tokens and session data</li>
+                </ul>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Technical Data</h3>
+                <ul>
+                    <li>API keys for third-party services (encrypted using AES-256-GCM encryption)</li>
+                    <li>Database connection strings</li>
+                    <li>Configuration settings for MCP tools and prompts</li>
+                    <li>Server logs and error reports</li>
+                    <li>Usage statistics and application performance data</li>
+                </ul>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">User-Generated
+                    Content</h3>
+                <ul>
+                    <li>Custom tool configurations and specifications</li>
+                    <li>Prompt templates and definitions</li>
+                    <li>Feedback submitted through the application</li>
+                    <li>Runtime execution logs</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">How We Use Your
+                    Information</h2>
+                <p>We use the collected information to:</p>
+                <ul>
+                    <li>Authenticate and authorize access to your account</li>
+                    <li>Securely store and manage your API keys for third-party integrations</li>
+                    <li>Execute MCP tools and process prompts as requested by you</li>
+                    <li>Provide and maintain the Application's functionality</li>
+                    <li>Improve our services and user experience</li>
+                    <li>Comply with legal obligations</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Data Security</h2>
+                <p>We implement robust security measures to protect your data:</p>
+                <ul>
+                    <li><strong>Encryption:</strong> All sensitive data, including API keys, is encrypted at rest using
+                        industry-standard AES-256-GCM encryption.</li>
+                    <li><strong>Secure Transmission:</strong> All data transmitted between your browser and our servers
+                        is
+                        protected using TLS/SSL encryption.</li>
+                    <li><strong>Access Controls:</strong> Access to user data is strictly limited to authorized
+                        personnel
+                        and automated systems required for the Application's operation.</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Data Retention</h2>
+                <p>We retain your information only as long as necessary to provide our services. You can request the
+                    deletion of your account and associated data at any time by contacting us.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Your Rights</h2>
+                <p>You have the right to access, correct, or delete your personal information. If you wish to exercise
+                    these rights, please contact us at the email provided below.</p>
+
+                <div
+                    style="margin-top: 32px; padding: 16px; background: rgba(51, 153, 255, 0.1); border-radius: 6px; border: 1px solid rgba(51, 153, 255, 0.2);">
+                    <h3 style="font-size: 16px; color: #58a6ff; margin-top: 0; margin-bottom: 8px;">Contact Information
+                    </h3>
+                    <p>For privacy concerns, data requests, or questions about this policy, please contact us at:</p>
+                    <ul style="margin-bottom: 0;">
+                        <li>Contact: <a href="#" onclick="closePrivacyModal(); openFeedbackModal(); return false;"
+                                style="color: #58a6ff;">Contact Us Form</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer"
+                style="padding: 16px 24px; border-top: 1px solid #303030; display: flex; justify-content: flex-end;">
+                <button class="btn btn-primary" onclick="closePrivacyModal()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Us Modal -->
+    <div id="feedbackModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Contact Us</h3>
+                <button class="modal-close" id="closeFbBtn"><i data-feather="x"></i></button>
+            </div>
+            <form onsubmit="event.preventDefault(); submitFeedback();">
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="fbName" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="fbEmail" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Message</label>
+                    <textarea id="fbMessage" class="input" style="min-height: 100px; resize: vertical;"
+                        required></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeFeedbackModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="fbSubmitBtn">Send Message</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.4.12/ace.js"></script>
+    <script>
+        feather.replace();
+        const token = localStorage.getItem('jwt_token');
+        if (!token) window.location.href = 'login.html';
+
+        function logout() { localStorage.clear(); window.location.href = 'login.html'; }
+
+        // State
+        let tools = [];
+        let servers = [];
+        let externalConfigs = [];
+
+        // Form Builder
+        function addParamRow(containerId, data = {}) {
+            const container = document.getElementById(containerId);
+            const row = document.createElement('div');
+            row.className = 'param-row';
+            row.style.cssText = 'display: flex; gap: 8px; align-items: center; margin-bottom: 4px;';
+
+            const name = data.name || '';
+            const type = data.type || 'string';
+            const desc = data.desc || '';
+            const req = data.required !== false; // Default true
+
+            row.innerHTML = `
+                <input type="text" class="input param-name" placeholder="Name" value="${name}" required style="flex: 2;">
+                <select class="input param-type" style="flex: 1;">
+                    <option value="string" ${type === 'string' ? 'selected' : ''}>String</option>
+                    <option value="number" ${type === 'number' ? 'selected' : ''}>Number</option>
+                    <option value="boolean" ${type === 'boolean' ? 'selected' : ''}>Boolean</option>
+                    <option value="object" ${type === 'object' ? 'selected' : ''}>Object</option>
+                    <option value="array" ${type === 'array' ? 'selected' : ''}>Array</option>
+                </select>
+                <input type="text" class="input param-desc" placeholder="Description" value="${desc}" style="flex: 3;">
+                <label style="display: flex; align-items: center; gap: 4px; font-size: 11px; cursor: pointer; min-width: 50px;">
+                    <input type="checkbox" class="param-req" ${req ? 'checked' : ''}> Req
+                </label>
+                <button type="button" class="btn btn-secondary" onclick="this.parentElement.remove()" style="padding: 4px; color: var(--color-accent-red);"><i data-feather="trash-2" style="width: 14px;"></i></button>
+            `;
+            container.appendChild(row);
+
+            // Sync with Raw JSON
+            const sync = () => {
+                const rawId = containerId.includes('edit')
+                    ? (containerId.includes('Response') ? 'editResponseParamsRaw' : 'editParamsRaw')
+                    : (containerId.includes('Response') ? 'addResponseParamsRaw' : 'addParamsRaw');
+                const schema = buildSchemaFromForm(containerId);
+                const rawEl = document.getElementById(rawId);
+                if (rawEl) rawEl.value = JSON.stringify(schema, null, 2);
+            };
+
+            row.querySelectorAll('input, select').forEach(el => {
+                el.oninput = sync;
+            });
+
+            // Initial sync for this row addition
+            sync();
+            feather.replace();
+        }
+        function addCapabilityRow(containerId, value = '') {
+            const container = document.getElementById(containerId);
+            const row = document.createElement('div');
+            row.className = 'cap-row';
+            row.style.cssText = 'display: flex; gap: 8px; align-items: center; margin-bottom: 4px;';
+
+            row.innerHTML = `
+                <input type="text" class="input cap-value" placeholder="e.g. Fetches user information" value="${value}" required style="flex: 1;">
+                <button type="button" class="btn btn-secondary" onclick="this.parentElement.remove()" style="padding: 4px; color: var(--color-accent-red);"><i data-feather="trash-2" style="width: 14px;"></i></button>
+            `;
+            container.appendChild(row);
+            feather.replace();
+        }
+
+        function buildSchemaFromForm(containerId) {
+            const rows = document.getElementById(containerId).querySelectorAll('.param-row');
+            const props = {};
+            const required = [];
+
+            if (rows.length === 0) return {};
+
+            rows.forEach(row => {
+                const name = row.querySelector('.param-name').value.trim();
+                const type = row.querySelector('.param-type').value;
+                const desc = row.querySelector('.param-desc').value.trim();
+                const isReq = row.querySelector('.param-req').checked;
+
+                if (name) {
+                    props[name] = { type };
+                    if (desc) props[name].description = desc;
+                    if (isReq) required.push(name);
+                }
+            });
+
+            // Return in Standard JSON Schema format
+            return {
+                type: 'object',
+                properties: props,
+                required: required
+            };
+        }
+
+        // Auth Fetch
+        async function fetchWithAuth(url, options = {}) {
+            options.headers = { ...options.headers, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
+            const res = await fetch(url, options);
+            if (res.status === 401) { logout(); return null; }
+            return res;
+        }
+
+        async function init() {
+            try {
+                // Load Servers
+                const sRes = await fetchWithAuth('/api/mcp/servers');
+                if (sRes && sRes.ok) {
+                    const data = await sRes.json();
+                    servers = data.servers || [];
+                    populateServerDropdowns();
+                }
+
+                // Check URL for serverId filter
+                const params = new URLSearchParams(window.location.search);
+                const serverId = params.get('serverId');
+
+                if (serverId) {
+                    const filter = document.getElementById('serverFilter');
+                    filter.value = serverId;
+                    // If server exists, update page title context
+                    const s = servers.find(x => x.id === serverId);
+                    if (s) {
+                        document.querySelector('.page-description').textContent = `Manage capabilities for ${s.name}`;
+                        // Hide filter if we are drilled down (optional, but cleaner)
+                        document.getElementById('serverFilter').parentElement.style.display = 'none';
+
+                        // Add a "Back to Servers" button in header
+                        const headerDiv = document.querySelector('.page-header div');
+                        const backBtn = document.createElement('a');
+                        backBtn.href = 'mcp-servers.html';
+                        backBtn.className = 'btn btn-secondary';
+                        backBtn.style.cssText = 'font-size: 12px; margin-bottom: 8px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px;';
+                        backBtn.innerHTML = '<i data-feather="arrow-left" style="width: 12px;"></i> Back to Servers';
+                        headerDiv.insertBefore(backBtn, headerDiv.firstChild);
+                    }
+                }
+
+                // Load External API Configs
+                const eRes = await fetchWithAuth('/api/external-apis');
+                if (eRes && eRes.ok) {
+                    const data = await eRes.json();
+                    externalConfigs = data.configs || [];
+                    populateApiConfigDropdowns();
+                }
+
+                await loadTools();
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadTools() {
+            try {
+                const res = await fetchWithAuth('/api/tools');
+                if (res && res.ok) {
+                    const data = await res.json();
+                    tools = data.tools || [];
+                    console.log('[DEBUG] Loaded tools:', tools);
+                    renderTools();
+                } else {
+                    document.getElementById('toolsGrid').innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: var(--color-accent-red);">Failed to load tools</div>';
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function populateServerDropdowns() {
+            const filter = document.getElementById('serverFilter');
+            const select = document.getElementById('serverSelect');
+
+            // Clear but keep defaults
+            while (filter.options.length > 1) filter.remove(1);
+            while (select.options.length > 1) select.remove(1);
+
+            servers.forEach(s => {
+                filter.add(new Option(s.name, s.id));
+                select.add(new Option(s.name, s.id));
+            });
+        }
+
+        function populateApiConfigDropdowns() {
+            const selects = document.querySelectorAll('.api-config-select');
+            selects.forEach(select => {
+                // Keep the first "None" option
+                while (select.options.length > 1) select.remove(1);
+                externalConfigs.forEach(c => {
+                    select.add(new Option(c.name, c.id));
+                });
+            });
+        }
+
+        function renderTools() {
+            const grid = document.getElementById('toolsGrid'); // This is now a TBODY
+            const empty = document.getElementById('emptyState');
+            const search = document.getElementById('searchTools').value.toLowerCase();
+            const filter = document.getElementById('serverFilter').value;
+
+            const filtered = tools.filter(t => {
+                const matchesSearch = t.name.toLowerCase().includes(search) || (t.description || '').toLowerCase().includes(search);
+                const matchesServer = filter === 'all' || t.server_id === filter || t.serverId === filter;
+                return matchesSearch && matchesServer;
+            });
+
+            if (filtered.length === 0) {
+                // Determine if we should show the full empty state or just "No results"
+                if (tools.length === 0) {
+                    // No tools at all
+                    document.querySelector('.table-container').style.display = 'none';
+                    empty.style.display = 'block';
+                } else {
+                    // Filter returned nothing
+                    document.querySelector('.table-container').style.display = 'block';
+                    empty.style.display = 'none';
+                    grid.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem; color: var(--color-text-secondary);">No matching tools found</td></tr>';
+                }
+                return;
+            }
+
+            document.querySelector('.table-container').style.display = 'block';
+            empty.style.display = 'none';
+            grid.innerHTML = '';
+
+            filtered.forEach(t => {
+                const sId = t.server_id || t.serverId;
+                const server = servers.find(s => s.id === sId);
+                const serverName = server ? server.name : 'Unknown';
+
+                // Count params
+                let props = 0;
+                if (t.inputSchema) {
+                    if (t.inputSchema.properties) props = Object.keys(t.inputSchema.properties).length;
+                    else props = Object.keys(t.inputSchema).length;
+                }
+
+                // Capabilities
+                const capabilities = (t.description || '').split('\n').filter(x => x.trim());
+                const capHtml = capabilities.length > 0 ? `
+                    <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                        ${capabilities.slice(0, 2).map(c => `<span style="font-size: 10px; background: rgba(58, 185, 80, 0.1); color: var(--color-accent-green); padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(58, 185, 80, 0.2); white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: middle;" title="${escapeHtml(c)}">${escapeHtml(c)}</span>`).join('')}
+                        ${capabilities.length > 2 ? `<span style="font-size: 10px; color: var(--color-text-tertiary);" title="${capabilities.slice(2).join('\n')}">+${capabilities.length - 2}</span>` : ''}
+                    </div>
+                ` : '<span style="color: var(--color-text-tertiary); font-style: italic; font-size: 11px;">No caps</span>';
+
+                const hasAuth = t.external_api_config_id || t.externalApiConfigId;
+                const methodColor = t.http_method === 'GET' ? 'var(--color-accent-blue)' :
+                    t.http_method === 'POST' ? 'var(--color-accent-green)' :
+                        t.http_method === 'DELETE' ? 'var(--color-accent-red)' : 'var(--color-text-primary)';
+
+                const row = document.createElement('tr');
+                row.style.borderBottom = '1px solid var(--color-border-default)';
+
+                // Use data-id for robust ID handling
+                const safeId = escapeHtml(String(t.id));
+
+                row.innerHTML = `
+                    <td style="padding: var(--space-4);">
+                        <div style="font-weight: bold; color: var(--color-text-primary); margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;" title="${escapeHtml(t.name)}">${escapeHtml(t.name)}</div>
+                        <div style="font-size: 11px; color: var(--color-text-secondary); display: flex; align-items: center; gap: 6px;">
+                            <i data-feather="server" style="width: 10px; height: 10px;"></i> ${escapeHtml(serverName)}
+                        </div>
+                    </td>
+                    <td style="padding: var(--space-4); vertical-align: middle;">
+                        ${capHtml}
+                    </td>
+                    <td style="padding: var(--space-4); vertical-align: middle;">
+                         <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-weight: bold; font-size: 11px; color: ${methodColor}; width: 40px;">${escapeHtml(t.http_method || 'GET')}</span>
+                            <code style="font-size: 11px; background: var(--color-bg-primary); padding: 2px 6px; border-radius: 4px; color: var(--color-text-secondary); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(t.url_template || '')}">${escapeHtml(t.url_template || '')}</code>
+                         </div>
+                    </td>
+                    <td style="padding: var(--space-4); vertical-align: middle;">
+                         ${hasAuth ?
+                        `<span style="font-size: 10px; color: var(--color-accent-green); background: rgba(58, 185, 80, 0.1); padding: 2px 8px; border-radius: 99px; border: 1px solid rgba(58, 185, 80, 0.2);">Authenticated</span>` :
+                        `<span style="font-size: 10px; color: var(--color-text-tertiary); background: var(--color-bg-primary); padding: 2px 8px; border-radius: 99px;">No Key</span>`}
+                    </td>
+                    <td style="padding: var(--space-4); text-align: right; vertical-align: middle;">
+                        <button class="btn btn-secondary" onclick="openEditModal(this.getAttribute('data-id'))" data-id="${safeId}" style="padding: 6px 10px; font-size: 12px; height: auto;">
+                            Edit
+                        </button>
+                    </td>
+                `;
+                grid.appendChild(row);
+            });
+            feather.replace();
+        }
+
+        function truncatePath(path) {
+            if (path.length > 25) return path.substring(0, 12) + '...' + path.substring(path.length - 10);
+            return path;
+        }
+
+        window.filterTools = renderTools;
+
+        // Modals
+        function openAddModal() {
+            document.getElementById('addToolModal').classList.add('active');
+            document.getElementById('addParamsContainer').innerHTML = '';
+            document.getElementById('addResponseParamsContainer').innerHTML = '';
+            document.getElementById('addCapsContainer').innerHTML = '';
+            document.getElementById('addParamsRaw').value = '';
+            document.getElementById('addResponseParamsRaw').value = '';
+
+            // Add default rows
+            addParamRow('addResponseParamsContainer', { name: '', type: 'string', required: true });
+
+            // Pre-select server if filtered
+            const params = new URLSearchParams(window.location.search);
+            const serverId = params.get('serverId');
+            if (serverId) {
+                const select = document.getElementById('serverSelect');
+                select.value = serverId;
+                // Maybe disable it to enforce context? 
+                // select.disabled = true; 
+                // Let's keep it flexible for now, or the user might get confused.
+            }
+        }
+
+        window.openEditModal = (id) => {
+            // Loose equality to handle numeric IDs passed as strings
+            const t = tools.find(x => x.id == id);
+            if (!t) {
+                console.error('Tool not found:', id);
+                alert('Error: Tool not found');
+                return;
+            }
+            const form = document.getElementById('editToolForm');
+            form.querySelector('[name="id"]').value = t.id;
+            form.querySelector('[name="name"]').value = t.name;
+            form.querySelector('[name="url_template"]').value = t.url_template || '';
+            form.querySelector('[name="http_method"]').value = t.http_method || 'GET';
+            form.querySelector('[name="external_api_config_id"]').value = t.external_api_config_id || t.externalApiConfigId || '';
+
+            // Populate Capabilities
+            const capsContainer = document.getElementById('editCapsContainer');
+            capsContainer.innerHTML = '';
+            const capabilities = (t.description || '').split('\n').filter(x => x.trim());
+            if (capabilities.length > 0) {
+                capabilities.forEach(c => addCapabilityRow('editCapsContainer', c));
+            } else {
+                addCapabilityRow('editCapsContainer');
+            }
+
+            // Populate Parameters
+            const container = document.getElementById('editParamsContainer');
+            container.innerHTML = '';
+            populateParamsFromSchema('editParamsContainer', t.inputSchema);
+
+            // Populate Response Parameters
+            const resContainer = document.getElementById('editResponseParamsContainer');
+            resContainer.innerHTML = '';
+            populateParamsFromSchema('editResponseParamsContainer', t.responseFilter || t.response_filter);
+
+            // Populate Raw JSON fields
+            document.getElementById('editParamsRaw').value = JSON.stringify(t.inputSchema || {}, null, 2);
+            document.getElementById('editResponseParamsRaw').value = JSON.stringify(t.responseFilter || t.response_filter || {}, null, 2);
+
+            document.getElementById('editToolModal').classList.add('active');
+        };
+
+        function populateParamsFromSchema(containerId, schema) {
+            if (!schema) return;
+            // Handle both Standard (properties) and Internal (flat) schemas
+            const props = schema.properties || schema;
+            // If it's standard, required is an array. If simplified internal, properties have required: true
+            const requiredList = Array.isArray(schema.required) ? schema.required : [];
+
+            for (const [key, val] of Object.entries(props)) {
+                if (typeof val !== 'object' || val === null) continue;
+                // Check if required: either in required array OR val.required === true
+                const needsReq = requiredList.includes(key) || val.required === true;
+                addParamRow(containerId, {
+                    name: key,
+                    type: val.type || 'string',
+                    desc: val.description || '',
+                    required: needsReq
+                });
+            }
+        }
+
+        function closeAll() {
+            document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
+        }
+        document.querySelectorAll('.modal-close').forEach(b => b.onclick = closeAll);
+
+        // Submissions
+        window.submitAddTool = async () => {
+            const form = document.getElementById('addToolForm');
+            const serverId = form.serverId.value;
+            try {
+                const capabilities = Array.from(document.getElementById('addCapsContainer').querySelectorAll('.cap-value'))
+                    .map(i => i.value.trim())
+                    .filter(v => v)
+                    .join('\n');
+
+                let schema, outSchema;
+                try {
+                    schema = JSON.parse(document.getElementById('addParamsRaw').value);
+                } catch (e) { schema = buildSchemaFromForm('addParamsContainer'); }
+
+                try {
+                    outSchema = JSON.parse(document.getElementById('addResponseParamsRaw').value);
+                } catch (e) { outSchema = buildSchemaFromForm('addResponseParamsContainer'); }
+
+                const payload = {
+                    name: form.name.value,
+                    description: capabilities,
+                    url_template: form.url_template.value,
+                    http_method: form.http_method.value,
+                    external_api_config_id: form.external_api_config_id.value || null,
+                    input_schema: schema,
+                    response_filter: outSchema
+                };
+
+                const res = await fetchWithAuth(`/api/mcp/servers/${serverId}/tools`, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    closeAll();
+                    form.reset();
+                    await loadTools();
+                } else {
+                    let errMsg = data.error || 'Unknown error';
+                    if (data.details) errMsg += '\n\nDetails:\n' + data.details.join('\n');
+                    alert('Failed: ' + errMsg);
+                }
+            } catch (e) { alert('Error: ' + e.message); }
+        };
+
+        window.submitEditTool = async () => {
+            const form = document.getElementById('editToolForm');
+            const id = form.querySelector('[name="id"]').value;
+            try {
+                const capabilities = Array.from(document.getElementById('editCapsContainer').querySelectorAll('.cap-value'))
+                    .map(i => i.value.trim())
+                    .filter(v => v)
+                    .join('\n');
+
+                let schema, outSchema;
+                try {
+                    schema = JSON.parse(document.getElementById('editParamsRaw').value);
+                } catch (e) { schema = buildSchemaFromForm('editParamsContainer'); }
+
+                try {
+                    outSchema = JSON.parse(document.getElementById('editResponseParamsRaw').value);
+                } catch (e) { outSchema = buildSchemaFromForm('editResponseParamsContainer'); }
+
+                const payload = {
+                    description: capabilities,
+                    url_template: form.url_template.value,
+                    http_method: form.http_method.value,
+                    external_api_config_id: form.external_api_config_id.value || null,
+                    input_schema: schema,
+                    response_filter: outSchema
+                };
+
+                const res = await fetchWithAuth(`/api/tools/${id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    closeAll();
+                    await loadTools();
+                } else {
+                    let errMsg = data.error || 'Unknown error';
+                    if (data.details) errMsg += '\n\nDetails:\n' + data.details.join('\n');
+                    alert('Failed: ' + errMsg);
+                }
+            } catch (e) { alert('Error: ' + e.message); }
+        };
+
+        window.deleteTool = async () => {
+            if (!confirm('Delete this tool?')) return;
+            const id = document.getElementById('editToolForm').querySelector('[name="id"]').value;
+            try {
+                const res = await fetchWithAuth(`/api/tools/${id}`, { method: 'DELETE' });
+                if (res.ok) { closeAll(); await loadTools(); }
+            } catch (e) { alert('Error'); }
+        };
+
+        // Import Logic
+        window.openImportModal = () => {
+            const modal = document.getElementById('importToolsModal');
+            const select = document.getElementById('importServerSelect');
+            select.innerHTML = '';
+            servers.forEach(s => select.add(new Option(s.name, s.id)));
+
+            // Pre-select if filtered
+            const filter = document.getElementById('serverFilter').value;
+            if (filter !== 'all') select.value = filter;
+
+            document.getElementById('importSpecContent').value = '';
+            if (document.getElementById('importSpecFile')) document.getElementById('importSpecFile').value = '';
+            document.getElementById('importResult').style.display = 'none';
+            document.querySelectorAll('input[name="importMode"]')[0].checked = true;
+
+            // Reset Button State
+            const btn = modal.querySelector('.btn-primary');
+            btn.innerText = 'Import Tools';
+            btn.onclick = submitImportTools;
+            btn.classList.remove('btn-success');
+            btn.classList.add('btn-primary');
+
+            modal.classList.add('active');
+        };
+
+
+        window.handleImportFile = (input) => {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('importSpecContent').value = e.target.result;
+            };
+            reader.readAsText(file);
+        };
+
+        window.submitImportTools = async () => {
+            const serverId = document.getElementById('importServerSelect').value;
+            const spec = document.getElementById('importSpecContent').value;
+            const mode = document.querySelector('input[name="importMode"]:checked').value;
+
+            if (!spec.trim()) {
+                alert('Please paste a spec.');
+                return;
+            }
+
+            if (mode === 'override' && !confirm('WARNING: This will delete ALL tools for the selected server. Are you sure?')) {
+                return;
+            }
+
+            const btn = document.querySelector('#importToolsModal .btn-primary');
+            const originalText = btn.innerText;
+            btn.innerText = 'Importing...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetchWithAuth('/api/tools/import-openapi', {
+                    method: 'POST',
+                    body: JSON.stringify({ serverId, spec, mode })
+                });
+
+                const data = await res.json();
+                const resultDiv = document.getElementById('importResult');
+                resultDiv.style.display = 'block';
+
+                if (res.ok) {
+                    const s = data.summary;
+                    let html = `<div style="color: var(--color-accent-green); font-weight: bold; margin-bottom: 4px;">Import Successful</div>`;
+                    html += `<div>Created: ${s.createdCount}</div>`;
+                    html += `<div>Skipped: ${s.skippedCount}</div>`;
+
+                    if (s.errors.length > 0) {
+                        html += `<div style="margin-top: 8px; color: var(--color-accent-yellow);">Errors:</div>`;
+                        html += `<ul style="padding-left: 16px; margin: 4px 0;">${s.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul>`;
+                    }
+                    if (s.warnings && s.warnings.length > 0) {
+                        html += `<div style="margin-top: 8px; color: var(--color-text-tertiary);">Warnings:</div>`;
+                        html += `<ul style="padding-left: 16px; margin: 4px 0;">${s.warnings.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul>`;
+                    }
+
+                    resultDiv.innerHTML = html;
+                    await loadTools(); // Refresh grid
+
+                    // Change button to Done
+                    btn.innerText = 'Done';
+                    btn.onclick = closeAll;
+                    // Optional: Make it green to indicate success
+                    btn.classList.remove('btn-primary');
+                    btn.style.backgroundColor = 'var(--color-accent-green)';
+                    btn.style.borderColor = 'var(--color-accent-green)';
+
+                    // Don't auto-close immediately, let them see the result and click Done
+                } else {
+                    resultDiv.innerHTML = `<div style="color: var(--color-accent-red);">Error: ${escapeHtml(data.error)}</div>`;
+                    if (data.details) {
+                        resultDiv.innerHTML += `<ul style="padding-left: 16px; margin: 4px 0; color: var(--color-accent-red);">${data.details.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul>`;
+                    }
+                }
+            } catch (e) {
+                alert('Network Error');
+            } finally {
+                if (btn.innerText !== 'Done') { // Only reset if not successful/done
+                    btn.innerText = originalText;
+                }
+                btn.disabled = false;
+            }
+        };
+
+        function escapeHtml(unsafe) { return unsafe.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;"); }
+
+        // About Modal Logic
+        window.openAboutModal = function (e) {
+            if (e) e.preventDefault();
+            const modal = document.getElementById('aboutModal');
+            if (modal) modal.classList.add('active');
+        };
+
+        window.closeAboutModal = function () {
+            const modal = document.getElementById('aboutModal');
+            if (modal) modal.classList.remove('active');
+        };
+
+        window.openPrivacyModal = function (e) {
+            if (e) e.preventDefault();
+            const modal = document.getElementById('privacyModal');
+            if (modal) modal.classList.add('active');
+        };
+
+        window.closePrivacyModal = function () {
+            const modal = document.getElementById('privacyModal');
+            if (modal) modal.classList.remove('active');
+        };
+
+        // Feedback Modal Logic
+        window.openFeedbackModal = function () {
+            const modal = document.getElementById('feedbackModal');
+            if (modal) modal.classList.add('active');
+        };
+
+        window.closeFeedbackModal = function () {
+            const modal = document.getElementById('feedbackModal');
+            if (modal) modal.classList.remove('active');
+        };
+
+        async function submitFeedback() {
+            const btn = document.getElementById('fbSubmitBtn');
+            const originalText = btn.innerText;
+            btn.innerText = 'Sending...';
+            btn.disabled = true;
+            const name = document.getElementById('fbName').value;
+            const email = document.getElementById('fbEmail').value;
+            const message = document.getElementById('fbMessage').value;
+            try {
+                const res = await fetch(`${window.location.origin}/api/feedback`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, message })
+                });
+                if (res.ok) {
+                    alert('Message sent successfully! Thank you.');
+                    closeFeedbackModal();
+                    document.getElementById('fbMessage').value = '';
+                } else {
+                    const data = await res.json();
+                    alert('Failed to send: ' + (data.error || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Connection error.');
+                console.error(e);
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        };
+
+        document.getElementById('closeFbBtn').addEventListener('click', window.closeFeedbackModal);
+
+        init();
+    </script>
+</body>
+
+</html>

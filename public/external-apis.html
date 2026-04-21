@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-0HC4YD9CLH"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        gtag('config', 'G-0HC4YD9CLH');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>External APIs - PlugPlayMCP</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <style>
+        .header-inputs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .header-inputs .input {
+            flex: 1;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            color: var(--color-text-secondary);
+        }
+    </style>
+
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="navbar-container">
+                <a href="dashboard.html" class="navbar-brand"
+                    style="color: #3399ff; font-family: 'Orbitron', sans-serif; text-transform: uppercase; letter-spacing: 1px;">
+                    <i data-feather="grid"></i> PlugPlayMCP
+                </a>
+                <div class="navbar-nav">
+                    <a href="dashboard.html" class="nav-link">Dashboard</a>
+                    <a href="mcp-servers.html" class="nav-link">Servers</a>
+                    <a href="api-keys.html" class="nav-link active">Keys</a>
+                    <a href="logs.html" class="nav-link">Audit</a>
+                    <a href="connect.html" class="nav-link">Connect</a>
+                    <a href="profile.html" class="nav-link">
+                        <i data-feather="user" class="icon"></i> Profile
+                    </a>
+                    <a href="#" onclick="localStorage.removeItem('jwt_token'); window.location.href='login.html'"
+                        class="nav-link">
+                        <i data-feather="log-out" class="icon"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Keys</h1>
+                    <p class="page-description">Manage access credentials for your MCP servers and external integrations
+                        <span style="font-size: 10px; opacity: 0.5;">(v1.2)</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div
+                style="display: flex; border-bottom: 1px solid var(--color-border-default); margin-bottom: var(--space-6);">
+                <a href="api-keys.html" class="tab-link"
+                    style="padding: var(--space-3) var(--space-4); text-decoration: none; color: var(--color-text-secondary); font-size: 14px;">Server
+                    API Keys</a>
+                <a href="external-apis.html" class="tab-link active"
+                    style="padding: var(--space-3) var(--space-4); text-decoration: none; color: var(--color-accent-blue); border-bottom: 2px solid var(--color-accent-blue); font-weight: 500; font-size: 14px;">External
+                    API Keys</a>
+            </div>
+
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+                <h2 style="font-size: var(--font-size-lg); font-weight: 600;">External API Keys</h2>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn btn-secondary" onclick="openImportModal()">
+                        <i data-feather="upload" class="icon"></i> Import OpenAPI Keys
+                    </button>
+                    <button class="btn btn-primary" id="addConfigBtn">
+                        <i data-feather="plus" class="icon"></i> Add Configuration
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lists Table -->
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Configuration Name</th>
+                            <th>Headers</th>
+                            <th>Created</th>
+                            <th style="text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="configsTableBody">
+                        <tr>
+                            <td colspan="4" style="text-align: center; padding: var(--space-8);">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" style="text-align: center; padding: var(--space-20); display: none;">
+                <div
+                    style="width: 64px; height: 64px; background: var(--color-bg-secondary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto var(--space-6);">
+                    <i data-feather="globe" style="width: 32px; height: 32px; color: var(--color-text-secondary);"></i>
+                </div>
+                <h3 style="font-size: var(--font-size-xl); font-weight: bold; margin-bottom: var(--space-2);">No
+                    configurations</h3>
+                <p style="color: var(--color-text-secondary); margin-bottom: var(--space-8);">Securely store headers and
+                    API keys for your tool integrations.</p>
+                <button class="btn btn-primary" id="addConfigBtnEmpty">Add Config</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create/Edit Config Modal -->
+    <div id="configModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Add Configuration</h3>
+                <button class="modal-close" onclick="closeModal()"><i data-feather="x"></i></button>
+            </div>
+            <form id="configForm">
+                <input type="hidden" id="configId">
+                <div class="form-group">
+                    <label class="form-label">Configuration Name</label>
+                    <input type="text" id="configName" class="input" placeholder="e.g. Production AWS" required>
+                </div>
+
+                <div class="form-group">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <label class="form-label" style="margin-bottom: 0;">Headers</label>
+                        <button type="button" class="btn btn-secondary" onclick="addHeaderRow()"
+                            style="font-size: 11px; padding: 2px 8px;">+ Add Header</button>
+                    </div>
+                    <div id="headersList" style="display: flex; flex-direction: column; gap: 8px;">
+                        <!-- Headers injected here -->
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-6);">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Configuration</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Secrets Reveal Modal -->
+    <div id="secretsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Configuration Secrets</h3>
+                <button class="modal-close" onclick="closeSecretsModal()"><i data-feather="x"></i></button>
+            </div>
+            <div id="secretsList" style="display: flex; flex-direction: column; gap: var(--space-3);">
+                <!-- Secrets injected here -->
+            </div>
+            <div style="margin-top: var(--space-6); text-align: right;">
+                <button class="btn btn-primary" onclick="closeSecretsModal()" style="width: 100%;">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div id="importKeyModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Import Keys from OpenAPI</h3>
+                <button class="modal-close" onclick="closeImportModal()"><i data-feather="x"></i></button>
+            </div>
+
+            <div class="form-group" style="margin-top: 16px;">
+                <label class="form-label">Configuration Name (Optional)</label>
+                <input type="text" id="importConfigName" class="input" placeholder="e.g. My OpenWeather API">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">OpenAPI / Swagger Spec (JSON or YAML)</label>
+                <div
+                    style="margin-bottom: 8px; border: 1px dashed var(--color-border-default); padding: 12px; border-radius: var(--radius-md); text-align: center; background: rgba(0,0,0,0.2);">
+                    <input type="file" id="importSpecFile" accept=".json,.yaml,.yml" class="input"
+                        style="padding: 6px; width: 100%;" onchange="handleImportFile(this)">
+                    <small style="color: var(--color-text-tertiary); display: block; margin-top: 4px;">Upload a file or
+                        paste content below</small>
+                </div>
+                <textarea id="importSpecContent" class="input" rows="10" placeholder="Paste your spec here..."
+                    style="font-family: monospace; font-size: 11px;"></textarea>
+            </div>
+
+            <div id="importResult"
+                style="display: none; margin-bottom: 16px; padding: 12px; border-radius: 6px; background: rgba(0, 255, 0, 0.1); border: 1px solid var(--color-accent-green); color: var(--color-text-primary);">
+                <!-- Dynamic result message -->
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-6);">
+                <button type="button" class="btn btn-secondary" onclick="closeImportModal()">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="submitImport()">Import Keys</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Footer -->
+    <footer style="padding: 24px 0; border-top: 1px solid #303030; margin-top: auto; background-color: transparent;">
+        <div
+            style="max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 24px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <i data-feather="grid" style="color: #3399ff; width: 16px; height: 16px;"></i>
+                <span
+                    style="color: #8b949e; font-family: 'Orbitron', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0.5px;">PlugPlayMCP</span>
+            </div>
+            <div style="display: flex; gap: 24px;">
+                <a href="#" onclick="openAboutModal(event)"
+                    style="color: #8b949e; text-decoration: none; font-size: 13px; transition: color 0.2s;"
+                    onmouseover="this.style.color='#ffffff'" onmouseout="this.style.color='#8b949e'">About</a>
+                <a href="#" onclick="openPrivacyModal(event)"
+                    style="color: #8b949e; text-decoration: none; font-size: 13px; transition: color 0.2s;"
+                    onmouseover="this.style.color='#ffffff'" onmouseout="this.style.color='#8b949e'">Privacy</a>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- About Modal -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content" style="max-width: 800px; max-height: 85vh; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <h3 class="modal-title">About PlugPlayMCP</h3>
+                <button class="modal-close" onclick="closeAboutModal()"><i data-feather="x"></i></button>
+            </div>
+            <div class="modal-body" style="overflow-y: auto; padding: 24px; color: #d0d7de; line-height: 1.6;">
+                <p style="font-size: 16px; margin-bottom: 24px;">PlugPlayMCP is a Model Context Protocol integration
+                    platform built to bridge the gap between AI systems and real-world applications . As artificial
+                    intelligence continues to evolve, the need for seamless, secure, and flexible integration tooling
+                    has never been more critical.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">The Vision</h2>
+                <p>In the rapidly advancing landscape of AI and language models, developers face a common challenge:
+                    connecting powerful AI capabilities with existing tools, APIs, and workflows. PlugPlayMCP addresses
+                    this by providing a unified gateway that makes MCP integration straightforward, secure, and scalable
+                    .</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">What Makes It
+                    Different</h2>
+                <p>PlugPlayMCP isn't just another integration tool. It's designed with security-first principles,
+                    featuring AES-256-GCM encryption for API keys, OAuth2 authentication, and a flexible architecture
+                    that adapts to your needs . Whether you're experimenting with AI agents or building production-grade
+                    applications, the platform handles the complexity of managing multiple integrations while keeping
+                    your credentials safe.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">The Philosophy</h2>
+                <p>Technology should empower, not complicate. PlugPlayMCP is built on the belief that developers working
+                    at the frontier of AI shouldn't waste time on infrastructure—they should focus on building the
+                    future. This platform removes the friction between idea and implementation, letting you concentrate
+                    on what matters: creating intelligent, context-aware applications.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Continuous Evolution
+                </h2>
+                <p>AI technology moves fast, and so does PlugPlayMCP. The platform evolves alongside emerging standards
+                    and protocols in the AI ecosystem, incorporating feedback from real-world use cases and staying
+                    aligned with the latest developments in model context protocols and AI integration patterns .</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Built for Builders
+                </h2>
+                <p>Whether you're a researcher exploring new AI capabilities, a developer prototyping the next
+                    breakthrough application, or someone pushing the boundaries of what's possible with language models,
+                    PlugPlayMCP provides the foundation you need to move quickly and securely.</p>
+
+                <div
+                    style="margin-top: 32px; padding: 16px; background: rgba(51, 153, 255, 0.1); border-radius: 6px; border: 1px solid rgba(51, 153, 255, 0.2);">
+                    <h3 style="font-size: 16px; color: #58a6ff; margin-top: 0; margin-bottom: 8px;">Contact</h3>
+                    <p style="margin-bottom: 0;">LinkedIn: <a
+                            href="https://www.linkedin.com/in/siddhartha-mangsatabam-2927ab55" target="_blank"
+                            style="color: #58a6ff;">www.linkedin.com/in/siddhartha-mangsatabam-2927ab55</a></p>
+                </div>
+            </div>
+            <div class="modal-footer"
+                style="padding: 16px 24px; border-top: 1px solid #303030; display: flex; justify-content: flex-end;">
+                <button class="btn btn-primary" onclick="closeAboutModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Privacy Modal -->
+    <div id="privacyModal" class="modal">
+        <div class="modal-content" style="max-width: 800px; max-height: 85vh; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <h3 class="modal-title">Privacy Policy</h3>
+                <button class="modal-close" onclick="closePrivacyModal()"><i data-feather="x"></i></button>
+            </div>
+            <div class="modal-body" style="overflow-y: auto; padding: 24px; color: #d0d7de; line-height: 1.6;">
+                <h1
+                    style="font-size: 24px; color: white; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #303030;">
+                    Privacy Policy for PlugPlayMCP</h1>
+                <p><strong>Effective Date:</strong> February 5, 2026<br><strong>Last Updated:</strong> February 5, 2026
+                </p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Introduction</h2>
+                <p>PlugPlayMCP ("we," "our," or "the Application") is committed to protecting your privacy . This
+                    Privacy Policy explains how we collect, use, store, and protect your information when you use our
+                    Model Context Protocol integration platform .</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Information We Collect
+                </h2>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Account Information
+                </h3>
+                <ul>
+                    <li>Email address (if using Google OAuth2 authentication)</li>
+                    <li>Google profile information (name, profile picture) when you authenticate via Google Sign-In</li>
+                    <li>Authentication tokens and session data</li>
+                </ul>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Technical Data</h3>
+                <ul>
+                    <li>API keys for third-party services (encrypted using AES-256-GCM encryption)</li>
+                    <li>Database connection strings</li>
+                    <li>Configuration settings for MCP tools and prompts</li>
+                    <li>Server logs and error reports</li>
+                    <li>Usage statistics and application performance data</li>
+                </ul>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">User-Generated
+                    Content</h3>
+                <ul>
+                    <li>Custom tool configurations and specifications</li>
+                    <li>Prompt templates and definitions</li>
+                    <li>Feedback submitted through the application</li>
+                    <li>Runtime execution logs</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">How We Use Your
+                    Information</h2>
+                <p>We use the collected information to:</p>
+                <ul>
+                    <li>Authenticate and authorize access to your account</li>
+                    <li>Securely store and manage your API keys for third-party integrations</li>
+                    <li>Execute MCP tools and process prompts as requested by you</li>
+                    <li>Provide and maintain the Application's functionality</li>
+                    <li>Improve our services and user experience</li>
+                    <li>Comply with legal obligations</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Data Security</h2>
+                <p>We implement robust security measures to protect your data:</p>
+                <ul>
+                    <li><strong>Encryption:</strong> All sensitive data, including API keys, is encrypted at rest using
+                        industry-standard AES-256-GCM encryption.</li>
+                    <li><strong>Secure Transmission:</strong> All data transmitted between your browser and our servers
+                        is
+                        protected using TLS/SSL encryption.</li>
+                    <li><strong>Access Controls:</strong> Access to user data is strictly limited to authorized
+                        personnel
+                        and automated systems required for the Application's operation.</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Data Retention</h2>
+                <p>We retain your information only as long as necessary to provide our services. You can request the
+                    deletion of your account and associated data at any time by contacting us.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Your Rights</h2>
+                <p>You have the right to access, correct, or delete your personal information. If you wish to exercise
+                    these rights, please contact us at the email provided below.</p>
+
+                <div
+                    style="margin-top: 32px; padding: 16px; background: rgba(51, 153, 255, 0.1); border-radius: 6px; border: 1px solid rgba(51, 153, 255, 0.2);">
+                    <h3 style="font-size: 16px; color: #58a6ff; margin-top: 0; margin-bottom: 8px;">Contact Information
+                    </h3>
+                    <p>For privacy concerns, data requests, or questions about this policy, please contact us at:</p>
+                    <ul style="margin-bottom: 0;">
+                        <li>Contact: <a href="#" onclick="closePrivacyModal(); openFeedbackModal(); return false;"
+                                style="color: #58a6ff;">Contact Us Form</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer"
+                style="padding: 16px 24px; border-top: 1px solid #303030; display: flex; justify-content: flex-end;">
+                <button class="btn btn-primary" onclick="closePrivacyModal()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Us Modal -->
+    <div id="feedbackModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Contact Us</h3>
+                <button class="modal-close" id="closeFbBtn"><i data-feather="x"></i></button>
+            </div>
+            <form onsubmit="event.preventDefault(); submitFeedback();">
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="fbName" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="fbEmail" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Message</label>
+                    <textarea id="fbMessage" class="input" style="min-height: 100px; resize: vertical;"
+                        required></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeFeedbackModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="fbSubmitBtn">Send Message</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ... (imports) ...
+        // state
+        const token = localStorage.getItem('jwt_token');
+        if (!token) window.location.href = 'login.html';
+
+        let configs = [];
+
+        // Function Declarations (Hoisted)
+        async function fetchConfigs() {
+            try {
+                const res = await fetch('/api/external-apis', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (data.success) {
+                    configs = data.configs;
+                    renderTable();
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        function renderTable() {
+            const table = document.querySelector('.table-container');
+            const empty = document.getElementById('emptyState');
+            const tbody = document.getElementById('configsTableBody');
+
+            if (configs.length === 0) {
+                if (table) table.style.display = 'none';
+                if (empty) empty.style.display = 'block';
+                return;
+            }
+            if (table) table.style.display = 'block';
+            if (empty) empty.style.display = 'none';
+
+            if (tbody) {
+                tbody.innerHTML = configs.map(config => {
+                    return `
+                    <tr>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <div style="width: 28px; height: 28px; background: rgba(56, 139, 253, 0.15); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: var(--color-accent-blue);">
+                                    <i data-feather="globe" style="width: 14px;"></i>
+                                </div>
+                                <span style="font-weight: 500;">${escapeHtml(config.name)}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span style="font-size: 13px; color: var(--color-text-secondary); background: var(--color-bg-secondary); padding: 2px 8px; border-radius: 12px;">
+                                ${config.headerCount} headers
+                            </span>
+                        </td>
+                        <td style="font-size: 13px; font-family: monospace; color: var(--color-text-secondary);">${new Date(config.createdAt).toLocaleDateString()}</td>
+                        <td style="text-align: right;">
+                            <div style="display: flex; gap: 8px; justify-content: flex-end;">
+                                <button class="btn btn-secondary" onclick="openSecrets('${config.id}')" style="font-size: 11px; padding: 4px 8px;">Show Secrets</button>
+                                <button class="btn btn-secondary" style="padding: 4px;" onclick="editConfig('${config.id}')" title="Edit"><i data-feather="edit-2" style="width: 14px;"></i></button>
+                                <button class="btn btn-secondary" style="padding: 4px; color: var(--color-accent-red);" onclick="deleteConfig('${config.id}')" title="Delete"><i data-feather="trash-2" style="width: 14px;"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                    `;
+                }).join('');
+                try { feather.replace(); } catch (e) { }
+            }
+        }
+
+        function addHeaderRow(key = '', value = '') {
+            const container = document.getElementById('headersList');
+            if (!container) return;
+            const row = document.createElement('div');
+            row.className = 'header-inputs';
+            row.innerHTML = `
+                <input type="text" class="input header-key" placeholder="Key" value="${key}" required>
+                <input type="text" class="input header-value" placeholder="Value" value="${escapeHtml(value)}" required>
+                <button type="button" class="btn btn-secondary" onclick="this.parentElement.remove()" style="padding: 4px; color: var(--color-accent-red);"><i data-feather="x" style="width: 14px;"></i></button>
+            `;
+            container.appendChild(row);
+            try { feather.replace(); } catch (e) { }
+        }
+
+        function openModal() {
+            const configIdEl = document.getElementById('configId');
+            const configForm = document.getElementById('configForm');
+            const modalTitle = document.getElementById('modalTitle');
+            const headersList = document.getElementById('headersList');
+            const modal = document.getElementById('configModal');
+
+            if (configIdEl) configIdEl.value = '';
+            if (configForm) configForm.reset();
+            if (modalTitle) modalTitle.textContent = 'Add Configuration';
+            if (headersList) headersList.innerHTML = '';
+            addHeaderRow();
+            if (modal) modal.classList.add('active');
+        }
+
+        async function editConfig(id) {
+            const config = configs.find(c => c.id === id);
+            if (!config) return;
+
+            document.getElementById('configId').value = config.id;
+            document.getElementById('configName').value = config.name;
+            document.getElementById('modalTitle').textContent = 'Edit Configuration';
+
+            const list = document.getElementById('headersList');
+            list.innerHTML = '<div style="text-align: center; padding: 12px; color: var(--color-text-secondary);">Loading secrets...</div>';
+
+            document.getElementById('configModal').classList.add('active');
+
+            try {
+                const res = await fetch(`/api/external-apis/${id}/reveal`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                list.innerHTML = '';
+
+                if (data.success && data.secrets && Object.keys(data.secrets).length > 0) {
+                    Object.entries(data.secrets).forEach(([key, val]) => {
+                        addHeaderRow(key, val);
+                    });
+                } else {
+                    // If no headers or fail, just show one empty row
+                    addHeaderRow();
+                }
+            } catch (e) {
+                console.error(e);
+                list.innerHTML = '<div style="color:var(--color-accent-red)">Failed to load secrets</div>';
+            }
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('configModal');
+            if (modal) modal.classList.remove('active');
+        }
+
+        async function deleteConfig(id) {
+            if (!confirm('Are you sure? Tools using this config will lose access.')) return;
+            try {
+                const res = await fetch(`/api/external-apis/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (data.success) fetchConfigs();
+            } catch (err) { alert('Delete failed'); }
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        async function openSecrets(id) {
+            const modal = document.getElementById('secretsModal');
+            if (modal) modal.classList.add('active');
+
+            const container = document.getElementById('secretsList');
+            if (container) container.innerHTML = '<div style="text-align: center; color: var(--color-text-secondary);">Loading...</div>';
+
+            try {
+                const res = await fetch(`/api/external-apis/${id}/reveal`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    if (container) {
+                        container.innerHTML = '';
+                        Object.entries(data.secrets).forEach(([key, value]) => {
+                            const item = document.createElement('div');
+                            item.style.cssText = 'background: var(--color-bg-tertiary); padding: var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--color-border-default);';
+                            item.innerHTML = `
+                                <div style="font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; font-weight: 500;">${escapeHtml(key)}</div>
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);">
+                                    <code style="font-family: monospace; font-size: 13px; color: var(--color-text-primary); word-break: break-all;">${escapeHtml(value)}</code>
+                                    <button class="btn btn-secondary" onclick="copyToClipboard('${escapeHtml(value)}', event)" style="padding: 2px 8px; font-size: 11px; flex-shrink: 0;">Copy</button>
+                                </div>
+                            `;
+                            container.appendChild(item);
+                        });
+                    }
+                } else {
+                    if (container) container.innerHTML = `<div style="text-align: center; color: var(--color-accent-red);">${data.error}</div>`;
+                }
+            } catch (e) {
+                if (container) container.innerHTML = '<div style="text-align: center; color: var(--color-accent-red);">Failed to load secrets</div>';
+            }
+        }
+
+        function closeSecretsModal() {
+            const modal = document.getElementById('secretsModal');
+            if (modal) modal.classList.remove('active');
+        }
+
+        function copyToClipboard(text, event) {
+            console.log('Copying to clipboard:', text);
+            if (!navigator.clipboard) {
+                alert('Clipboard API not available');
+                return;
+            }
+            navigator.clipboard.writeText(text).then(() => {
+                if (event && event.target) {
+                    const btn = event.target;
+                    const originalText = btn.textContent;
+                    btn.textContent = 'Copied!';
+                    setTimeout(() => btn.textContent = originalText, 1500);
+                } else {
+                    alert('Copied!');
+                }
+            }).catch(err => {
+                console.error('Failed to copy keys:', err);
+                alert('Failed to copy');
+            });
+        }
+
+        // Expose functions to window for inline onclick handlers
+        window.editConfig = editConfig;
+        window.closeModal = closeModal;
+        window.deleteConfig = deleteConfig;
+        window.openSecrets = openSecrets;
+        window.closeSecretsModal = closeSecretsModal;
+        window.copyToClipboard = copyToClipboard;
+        window.openModal = openModal;
+
+        // Import Logic
+        window.openImportModal = () => {
+            document.getElementById('importKeyModal').classList.add('active');
+            document.getElementById('importSpecContent').value = '';
+            document.getElementById('importResult').style.display = 'none';
+            if (document.getElementById('importSpecFile')) document.getElementById('importSpecFile').value = '';
+        };
+
+        window.closeImportModal = () => {
+            document.getElementById('importKeyModal').classList.remove('active');
+        };
+
+        window.handleImportFile = (input) => {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('importSpecContent').value = e.target.result;
+            };
+            reader.readAsText(file);
+        };
+
+        window.submitImport = async () => {
+            const spec = document.getElementById('importSpecContent').value;
+            const name = document.getElementById('importConfigName').value.trim();
+            if (!spec) { alert('Please paste a spec or upload a file.'); return; }
+
+            const btn = document.querySelector('#importKeyModal .btn-primary');
+            const originalText = btn.textContent;
+            btn.textContent = 'Importing...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/external-apis/import', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ spec, name })
+                });
+
+                const data = await res.json();
+                if (data.success) {
+                    const resultEl = document.getElementById('importResult');
+                    resultEl.style.display = 'block';
+                    resultEl.innerHTML = `
+                        <strong>Success!</strong><br>
+                        Created: ${data.summary.createdCount}<br>
+                        Skipped: ${data.summary.skippedCount}
+                        ${data.summary.errors.length > 0 ? '<br><br>Errors:<br>' + data.summary.errors.join('<br>') : ''}
+                    `;
+                    fetchConfigs();
+                    // Don't close immediately so they can read the result
+                    btn.textContent = 'Done';
+                    btn.onclick = closeImportModal;
+                } else {
+                    alert('Import Failed: ' + (data.error || 'Unknown error') + (data.details ? '\n' + data.details.join('\n') : ''));
+                }
+            } catch (e) {
+                alert('Import Failed: ' + e.message);
+            } finally {
+                if (btn.textContent !== 'Done') {
+                    btn.textContent = originalText;
+                }
+                btn.disabled = false;
+            }
+        };
+
+        console.log('External APIs script loaded v1.1');
+
+        // Initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            try { feather.replace(); } catch (e) { }
+            fetchConfigs();
+
+            const addBtn = document.getElementById('addConfigBtn');
+            if (addBtn) addBtn.addEventListener('click', openModal);
+
+            const addBtnEmpty = document.getElementById('addConfigBtnEmpty');
+            if (addBtnEmpty) addBtnEmpty.addEventListener('click', openModal);
+
+            const form = document.getElementById('configForm');
+            if (form) {
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const id = document.getElementById('configId').value;
+                    const name = document.getElementById('configName').value;
+
+                    const headers = {};
+                    let hasHeaders = false;
+                    document.querySelectorAll('.header-inputs').forEach(div => {
+                        const key = div.querySelector('.header-key').value.trim();
+                        const val = div.querySelector('.header-value').value.trim();
+                        if (key && val) {
+                            headers[key] = val;
+                            hasHeaders = true;
+                        }
+                    });
+
+                    const method = id ? 'PUT' : 'POST';
+                    const url = id ? `/api/external-apis/${id}` : '/api/external-apis';
+
+                    const payload = { name };
+                    if (hasHeaders || !id) {
+                        payload.headers = headers;
+                    }
+
+                    try {
+                        const res = await fetch(url, {
+                            method,
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${token}`
+                            },
+                            body: JSON.stringify(payload)
+                        });
+
+                        const data = await res.json();
+                        if (data.success) {
+                            closeModal();
+                            fetchConfigs();
+                        } else {
+                            alert(data.error);
+                        }
+                    } catch (err) { alert('Save failed'); }
+                });
+            }
+        });
+        // About Modal Logic
+        window.openAboutModal = function (e) {
+            if (e) e.preventDefault();
+            const modal = document.getElementById('aboutModal');
+            if (modal) modal.classList.add('active');
+        };
+
+        window.closeAboutModal = function () {
+            const modal = document.getElementById('aboutModal');
+            if (modal) modal.classList.remove('active');
+        };
+
+        // Privacy Modal Logic
+        window.openPrivacyModal = function (e) {
+            if (e) e.preventDefault();
+            const modal = document.getElementById('privacyModal');
+            if (modal) modal.classList.add('active');
+        };
+
+        window.closePrivacyModal = function () {
+            const modal = document.getElementById('privacyModal');
+            if (modal) modal.classList.remove('active');
+        };
+
+        // Feedback Modal Logic
+        window.openFeedbackModal = function () {
+            const modal = document.getElementById('feedbackModal');
+            if (modal) modal.classList.add('active');
+        };
+
+        window.closeFeedbackModal = function () {
+            const modal = document.getElementById('feedbackModal');
+            if (modal) modal.classList.remove('active');
+        };
+
+        async function submitFeedback() {
+            const btn = document.getElementById('fbSubmitBtn');
+            const originalText = btn.innerText;
+            btn.innerText = 'Sending...';
+            btn.disabled = true;
+            const name = document.getElementById('fbName').value;
+            const email = document.getElementById('fbEmail').value;
+            const message = document.getElementById('fbMessage').value;
+            try {
+                const res = await fetch(`${window.location.origin}/api/feedback`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, message })
+                });
+                if (res.ok) {
+                    alert('Message sent successfully! Thank you.');
+                    closeFeedbackModal();
+                    document.getElementById('fbMessage').value = '';
+                } else {
+                    const data = await res.json();
+                    alert('Failed to send: ' + (data.error || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Connection error.');
+                console.error(e);
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        };
+
+        const closeFbBtn = document.getElementById('closeFbBtn');
+        if (closeFbBtn) closeFbBtn.addEventListener('click', window.closeFeedbackModal);
+    </script>
+</body>
+
+</html>

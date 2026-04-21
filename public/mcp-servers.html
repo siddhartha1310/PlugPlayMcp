@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-0HC4YD9CLH"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+
+        gtag('config', 'G-0HC4YD9CLH');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCP Servers - PlugPlayMCP</title>
+    <link rel="stylesheet" href="styles/main.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+
+    <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="navbar-container">
+                <a href="dashboard.html" class="navbar-brand"
+                    style="color: #3399ff; font-family: 'Orbitron', sans-serif; text-transform: uppercase; letter-spacing: 1px;">
+                    <i data-feather="grid"></i> PlugPlayMCP
+                </a>
+                <div class="navbar-nav">
+                    <a href="dashboard.html" class="nav-link">Dashboard</a>
+                    <a href="mcp-servers.html" class="nav-link active">Servers</a>
+                    <a href="tools.html" class="nav-link">Tools</a>
+                    <a href="api-keys.html" class="nav-link">Keys</a>
+                    <a href="logs.html" class="nav-link">Audit</a>
+                    <a href="connect.html" class="nav-link">Connect</a>
+                    <a href="profile.html" class="nav-link">
+                        <i data-feather="user" class="icon"></i> Profile
+                    </a>
+                    <a href="#" onclick="localStorage.removeItem('jwt_token'); window.location.href='login.html'"
+                        class="nav-link">
+                        <i data-feather="log-out" class="icon"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">MCP Servers</h1>
+                    <p class="page-description">Manage your virtual Model Context Protocol endpoints</p>
+                </div>
+                <button class="btn btn-primary" onclick="openCreateModal()">
+                    <i data-feather="plus" class="icon"></i> New Server
+                </button>
+            </div>
+
+            <!-- Server List -->
+            <div id="serverList" class="content-grid" style="grid-template-columns: 1fr;">
+                <!-- Populated by JS -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" style="text-align: center; padding: var(--space-20); display: none;">
+                <div
+                    style="width: 64px; height: 64px; background: var(--color-bg-secondary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto var(--space-6);">
+                    <i data-feather="server" style="width: 32px; height: 32px; color: var(--color-text-secondary);"></i>
+                </div>
+                <h3 style="font-size: var(--font-size-xl); font-weight: bold; margin-bottom: var(--space-2);">No servers
+                    yet</h3>
+                <p style="color: var(--color-text-secondary); margin-bottom: var(--space-8);">Create your first MCP
+                    server to get started.</p>
+                <button class="btn btn-primary" onclick="openCreateModal()">Create Server</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create/Edit Modal -->
+    <div id="serverModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Create New Server</h3>
+                <button class="modal-close" onclick="closeModal('serverModal')"><i data-feather="x"></i></button>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="serverNameInput">Server Name</label>
+                <input type="text" id="serverNameInput" class="input" placeholder="e.g., Weather API Server" autofocus>
+                <input type="hidden" id="serverIdInput">
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: var(--space-3);">
+                <button class="btn btn-secondary" onclick="closeModal('serverModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="saveServer()">Save Server</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Modal -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Delete Server</h3>
+                <button class="modal-close" onclick="closeModal('deleteModal')"><i data-feather="x"></i></button>
+            </div>
+            <p class="text-muted" style="margin-bottom: var(--space-6);">
+                Are you sure you want to delete <strong id="deleteServerName"
+                    style="color: var(--color-text-primary);"></strong>? This will also delete all tools associated with
+                this server.
+                <input type="hidden" id="deleteServerId">
+            </p>
+            <div style="display: flex; justify-content: flex-end; gap: var(--space-3);">
+                <button class="btn btn-secondary" onclick="closeModal('deleteModal')">Cancel</button>
+                <button class="btn btn-danger" onclick="confirmDelete()">Delete Server</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer style="padding: 24px 0; border-top: 1px solid #303030; margin-top: auto; background-color: transparent;">
+        <div
+            style="max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 0 24px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <i data-feather="grid" style="color: #3399ff; width: 16px; height: 16px;"></i>
+                <span
+                    style="color: #8b949e; font-family: 'Orbitron', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0.5px;">PlugPlayMCP</span>
+            </div>
+            <div style="display: flex; gap: 24px;">
+                <a href="#" onclick="openAboutModal(event)"
+                    style="color: #8b949e; text-decoration: none; font-size: 13px; transition: color 0.2s;"
+                    onmouseover="this.style.color='#ffffff'" onmouseout="this.style.color='#8b949e'">About</a>
+                <a href="#" onclick="openPrivacyModal(event)"
+                    style="color: #8b949e; text-decoration: none; font-size: 13px; transition: color 0.2s;"
+                    onmouseover="this.style.color='#ffffff'" onmouseout="this.style.color='#8b949e'">Privacy</a>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- About Modal -->
+    <div id="aboutModal" class="modal">
+        <div class="modal-content" style="max-width: 800px; max-height: 85vh; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <h3 class="modal-title">About PlugPlayMCP</h3>
+                <button class="modal-close" onclick="closeAboutModal()"><i data-feather="x"></i></button>
+            </div>
+            <div class="modal-body" style="overflow-y: auto; padding: 24px; color: #d0d7de; line-height: 1.6;">
+                <p style="font-size: 16px; margin-bottom: 24px;">PlugPlayMCP is a Model Context Protocol integration
+                    platform built to bridge the gap between AI systems and real-world applications . As artificial
+                    intelligence continues to evolve, the need for seamless, secure, and flexible integration tooling
+                    has never been more critical.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">The Vision</h2>
+                <p>In the rapidly advancing landscape of AI and language models, developers face a common challenge:
+                    connecting powerful AI capabilities with existing tools, APIs, and workflows. PlugPlayMCP addresses
+                    this by providing a unified gateway that makes MCP integration straightforward, secure, and scalable
+                    .</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">What Makes It
+                    Different</h2>
+                <p>PlugPlayMCP isn't just another integration tool. It's designed with security-first principles,
+                    featuring AES-256-GCM encryption for API keys, OAuth2 authentication, and a flexible architecture
+                    that adapts to your needs . Whether you're experimenting with AI agents or building production-grade
+                    applications, the platform handles the complexity of managing multiple integrations while keeping
+                    your credentials safe.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">The Philosophy</h2>
+                <p>Technology should empower, not complicate. PlugPlayMCP is built on the belief that developers working
+                    at the frontier of AI shouldn't waste time on infrastructure—they should focus on building the
+                    future. This platform removes the friction between idea and implementation, letting you concentrate
+                    on what matters: creating intelligent, context-aware applications.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Continuous Evolution
+                </h2>
+                <p>AI technology moves fast, and so does PlugPlayMCP. The platform evolves alongside emerging standards
+                    and protocols in the AI ecosystem, incorporating feedback from real-world use cases and staying
+                    aligned with the latest developments in model context protocols and AI integration patterns .</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Built for Builders
+                </h2>
+                <p>Whether you're a researcher exploring new AI capabilities, a developer prototyping the next
+                    breakthrough application, or someone pushing the boundaries of what's possible with language models,
+                    PlugPlayMCP provides the foundation you need to move quickly and securely.</p>
+
+                <div
+                    style="margin-top: 32px; padding: 16px; background: rgba(51, 153, 255, 0.1); border-radius: 6px; border: 1px solid rgba(51, 153, 255, 0.2);">
+                    <h3 style="font-size: 16px; color: #58a6ff; margin-top: 0; margin-bottom: 8px;">Contact</h3>
+                    <p style="margin-bottom: 0;">LinkedIn: <a
+                            href="https://www.linkedin.com/in/siddhartha-mangsatabam-2927ab55" target="_blank"
+                            style="color: #58a6ff;">www.linkedin.com/in/siddhartha-mangsatabam-2927ab55</a></p>
+                </div>
+            </div>
+            <div class="modal-footer"
+                style="padding: 16px 24px; border-top: 1px solid #303030; display: flex; justify-content: flex-end;">
+                <button class="btn btn-primary" onclick="closeAboutModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Privacy Modal -->
+    <div id="privacyModal" class="modal">
+        <div class="modal-content" style="max-width: 800px; max-height: 85vh; display: flex; flex-direction: column;">
+            <div class="modal-header">
+                <h3 class="modal-title">Privacy Policy</h3>
+                <button class="modal-close" onclick="closePrivacyModal()"><i data-feather="x"></i></button>
+            </div>
+            <div class="modal-body" style="overflow-y: auto; padding: 24px; color: #d0d7de; line-height: 1.6;">
+                <h1
+                    style="font-size: 24px; color: white; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #303030;">
+                    Privacy Policy for PlugPlayMCP</h1>
+                <p><strong>Effective Date:</strong> February 5, 2026<br><strong>Last Updated:</strong> February 5, 2026
+                </p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Introduction</h2>
+                <p>PlugPlayMCP ("we," "our," or "the Application") is committed to protecting your privacy . This
+                    Privacy Policy explains how we collect, use, store, and protect your information when you use our
+                    Model Context Protocol integration platform .</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Information We Collect
+                </h2>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Account Information
+                </h3>
+                <ul>
+                    <li>Email address (if using Google OAuth2 authentication)</li>
+                    <li>Google profile information (name, profile picture) when you authenticate via Google Sign-In</li>
+                    <li>Authentication tokens and session data</li>
+                </ul>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Technical Data</h3>
+                <ul>
+                    <li>API keys for third-party services (encrypted using AES-256-GCM encryption)</li>
+                    <li>Database connection strings</li>
+                    <li>Configuration settings for MCP tools and prompts</li>
+                    <li>Server logs and error reports</li>
+                    <li>Usage statistics and application performance data</li>
+                </ul>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">User-Generated
+                    Content</h3>
+                <ul>
+                    <li>Custom tool configurations and specifications</li>
+                    <li>Prompt templates and definitions</li>
+                    <li>Feedback submitted through the application</li>
+                    <li>Runtime execution logs</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">How We Use Your
+                    Information</h2>
+                <p>We use the collected information to:</p>
+                <ul>
+                    <li>Authenticate and authorize access to your account</li>
+                    <li>Securely store and manage your API keys for third-party integrations</li>
+                    <li>Provide MCP gateway functionality and tool execution</li>
+                    <li>Maintain and improve application performance</li>
+                    <li>Debug errors and troubleshoot issues</li>
+                    <li>Communicate important updates about the service</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Data Storage and
+                    Security</h2>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Encryption</h3>
+                <ul>
+                    <li>All API keys are encrypted at rest using AES-256-GCM encryption with a secure encryption key
+                    </li>
+                    <li>JWT tokens are signed with a secret key for session management</li>
+                    <li>Database connections use secure PostgreSQL protocols</li>
+                </ul>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Data Location</h3>
+                <ul>
+                    <li>Your data is stored in PostgreSQL databases on our secure servers</li>
+                    <li>We do not transfer your data to third parties except as necessary for service operation</li>
+                </ul>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Security Measures
+                </h3>
+                <ul>
+                    <li>Industry-standard encryption protocols</li>
+                    <li>Secure authentication mechanisms (JWT, OAuth2)</li>
+                    <li>Regular security updates and dependency management</li>
+                    <li>Access controls and authorization checks</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Third-Party Services
+                </h2>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">Google OAuth2</h3>
+                <p>When you authenticate using Google Sign-In, we receive limited profile information according to
+                    Google's OAuth2 protocol . Please review <a href="https://policies.google.com/privacy"
+                        style="color: #58a6ff;">Google's Privacy Policy</a> for information about their data practices.
+                </p>
+
+                <h3 style="font-size: 16px; color: #58a6ff; margin-top: 16px; margin-bottom: 8px;">External API
+                    Integrations</h3>
+                <p>The application facilitates connections to third-party APIs through MCP tools . Your API keys for
+                    these services are encrypted and stored securely. We do not access or use these keys except to
+                    execute your requested operations.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Data Retention</h2>
+                <ul>
+                    <li>Account data is retained while your account remains active</li>
+                    <li>API keys and configurations are retained until you explicitly delete them</li>
+                    <li>Execution logs may be retained for debugging and performance monitoring purposes</li>
+                    <li>You can request deletion of your data at any time</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Your Rights</h2>
+                <p>You have the right to:</p>
+                <ul>
+                    <li>Access your stored data</li>
+                    <li>Update or correct your information</li>
+                    <li>Delete your account and associated data</li>
+                    <li>Export your configurations and tool definitions</li>
+                    <li>Opt-out of optional data collection</li>
+                </ul>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Cookies and Tracking
+                </h2>
+                <p>The application uses session cookies for authentication purposes. We do not use third-party tracking
+                    or advertising cookies.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Children's Privacy
+                </h2>
+                <p>PlugPlayMCP is not intended for users under the age of 13. We do not knowingly collect personal
+                    information from children.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Changes to This
+                    Privacy Policy</h2>
+                <p>We may update this Privacy Policy periodically. Significant changes will be communicated through
+                    email or application notifications. Continued use of the application after changes constitutes
+                    acceptance of the updated policy.</p>
+
+                <h2 style="font-size: 18px; color: white; margin-top: 24px; margin-bottom: 12px;">Legal Compliance</h2>
+                <p>We are committed to complying with applicable data protection regulations including GDPR, CCPA, and
+                    other relevant privacy laws in your jurisdiction.</p>
+
+                <div
+                    style="margin-top: 32px; padding: 16px; background: rgba(51, 153, 255, 0.1); border-radius: 6px; border: 1px solid rgba(51, 153, 255, 0.2);">
+                    <h3 style="font-size: 16px; color: #58a6ff; margin-top: 0; margin-bottom: 8px;">Contact Information
+                    </h3>
+                    <p>For privacy concerns, data requests, or questions about this policy, please contact us at:</p>
+                    <ul style="margin-bottom: 0;">
+                        <li>Contact: <a href="#" onclick="closePrivacyModal(); openFeedbackModal(); return false;"
+                                style="color: #58a6ff;">Contact Us Form</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-footer"
+                style="padding: 16px 24px; border-top: 1px solid #303030; display: flex; justify-content: flex-end;">
+                <button class="btn btn-primary" onclick="closePrivacyModal()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Us Modal -->
+    <div id="feedbackModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Contact Us</h3>
+                <button class="modal-close" id="closeFbBtn"><i data-feather="x"></i></button>
+            </div>
+            <form onsubmit="event.preventDefault(); submitFeedback();">
+                <div class="form-group">
+                    <label class="form-label">Name</label>
+                    <input type="text" id="fbName" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="fbEmail" class="input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Message</label>
+                    <textarea id="fbMessage" class="input" style="min-height: 100px; resize: vertical;"
+                        required></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 8px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeFeedbackModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="fbSubmitBtn">Send Message</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = window.location.origin;
+        const token = localStorage.getItem('jwt_token');
+        if (!token) window.location.href = 'login.html';
+
+        feather.replace();
+
+        // --- State ---
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+
+        // --- CRUD ---
+        async function fetchServers() {
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/mcp/servers`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    renderServers(data.servers);
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function renderServers(servers) {
+            const list = document.getElementById('serverList');
+            const empty = document.getElementById('emptyState');
+
+            if (!servers || servers.length === 0) {
+                list.style.display = 'none';
+                empty.style.display = 'block';
+                return;
+            }
+
+            list.style.display = 'grid';
+            empty.style.display = 'none';
+
+            list.innerHTML = servers.map(s => `
+                <div class="card" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4);">
+                    <div style="display: flex; align-items: center; gap: var(--space-4);">
+                        <div style="padding: 12px; background: rgba(56, 139, 253, 0.15); border-radius: var(--radius-lg); color: var(--color-accent-blue);">
+                            <i data-feather="server"></i>
+                        </div>
+                        <div>
+                            <h3 style="font-size: var(--font-size-lg); font-weight: bold; margin-bottom: 4px;">${escapeHtml(s.name)}</h3>
+                            <div style="color: var(--color-text-secondary); font-size: var(--font-size-sm); display: flex; gap: 8px; align-items: center;">
+                                <span style="color: var(--color-success); background: rgba(63, 185, 80, 0.15); padding: 1px 6px; border-radius: 4px; font-size: 11px;">Active</span>
+                                <span>• Created ${new Date(s.created_at).toLocaleDateString()}</span>
+                                ${s.api_key_hash ? '<span style="color: var(--color-accent-yellow);">• Key Configured</span>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2" onclick="event.stopPropagation()">
+                         <button class="btn btn-secondary" onclick="window.location.href='tools.html?serverId=${s.id}'" title="Manage Tools" style="margin-right: 4px;">
+                            <i data-feather="tool" class="icon" style="margin-right: 4px;"></i> Tools
+                        </button>
+                        <button class="btn btn-secondary" onclick="openEditModal('${s.id}', '${escapeHtml(s.name)}')" title="Edit">
+                            <i data-feather="edit-2" class="icon"></i>
+                        </button>
+                        <button class="btn btn-danger" onclick="openDeleteModal('${s.id}', '${escapeHtml(s.name)}')" title="Delete">
+                            <i data-feather="trash-2" class="icon"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            feather.replace();
+        }
+
+        // --- Actions ---
+        async function saveServer() {
+            const id = document.getElementById('serverIdInput').value;
+            const name = document.getElementById('serverNameInput').value;
+            if (!name.trim()) return alert('Name required');
+
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${API_BASE_URL}/api/mcp/servers/${id}` : `${API_BASE_URL}/api/mcp/servers`;
+
+            try {
+                const res = await fetch(url, {
+                    method, headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name })
+                });
+                if (res.ok) { closeModal('serverModal'); fetchServers(); }
+                else alert('Failed to save');
+            } catch (e) { alert('Error saving'); }
+        }
+
+        async function confirmDelete() {
+            const id = document.getElementById('deleteServerId').value;
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/mcp/servers/${id}`, {
+                    method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) { closeModal('deleteModal'); fetchServers(); }
+            } catch (e) { alert('Error deleting'); }
+        }
+
+        async function createApiKey(serverId) {
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/mcp/servers/${serverId}/api-key`, {
+                    method: 'POST', headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById('apiKeyDisplay').textContent = data.apiKey;
+                    document.getElementById('apiKeyModal').classList.add('active');
+                    fetchServers();
+                } else alert('Failed');
+            } catch (e) { alert('Error'); }
+        }
+
+        // --- Modals ---
+        function openCreateModal() {
+            document.getElementById('modalTitle').textContent = 'Create New Server';
+            document.getElementById('serverIdInput').value = '';
+            document.getElementById('serverNameInput').value = '';
+            document.getElementById('serverModal').classList.add('active');
+        }
+
+        function openEditModal(id, name) {
+            document.getElementById('modalTitle').textContent = 'Edit Server';
+            document.getElementById('serverIdInput').value = id;
+            document.getElementById('serverNameInput').value = name;
+            document.getElementById('serverModal').classList.add('active');
+        }
+
+        function openDeleteModal(id, name) {
+            document.getElementById('deleteServerName').textContent = name;
+            document.getElementById('deleteServerId').value = id;
+            document.getElementById('deleteModal').classList.add('active');
+        }
+
+        function openApiKeyModal(id, name) {
+            if (confirm(`Generate new key for "${name}"? Old keys will stop working.`)) {
+                createApiKey(id);
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function copyApiKey() {
+            const txt = document.getElementById('apiKeyDisplay').textContent;
+            navigator.clipboard.writeText(txt);
+            alert('Copied!');
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        fetchServers();
+        // Privacy Modal Logic
+        window.openPrivacyModal = function (e) {
+            if (e) e.preventDefault();
+            const modal = document.getElementById('privacyModal');
+            if (modal) modal.classList.add('active');
+        };
+
+        window.closePrivacyModal = function () {
+            const modal = document.getElementById('privacyModal');
+            if (modal) modal.classList.remove('active');
+        };
+
+        // About Modal Logic
+        window.openAboutModal = function (e) {
+            if (e) e.preventDefault();
+            const modal = document.getElementById('aboutModal');
+            if (modal) modal.classList.add('active');
+        };
+
+        window.closeAboutModal = function () {
+            const modal = document.getElementById('aboutModal');
+            if (modal) modal.classList.remove('active');
+        };
+
+        // Feedback Modal Logic
+        window.openFeedbackModal = function () {
+            const modal = document.getElementById('feedbackModal');
+            if (modal) modal.classList.add('active');
+        };
+
+        window.closeFeedbackModal = function () {
+            const modal = document.getElementById('feedbackModal');
+            if (modal) modal.classList.remove('active');
+        };
+
+        async function submitFeedback() {
+            const btn = document.getElementById('fbSubmitBtn');
+            const originalText = btn.innerText;
+            btn.innerText = 'Sending...';
+            btn.disabled = true;
+            const name = document.getElementById('fbName').value;
+            const email = document.getElementById('fbEmail').value;
+            const message = document.getElementById('fbMessage').value;
+            try {
+                const res = await fetch(`${window.location.origin}/api/feedback`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, message })
+                });
+                if (res.ok) {
+                    alert('Message sent successfully! Thank you.');
+                    closeFeedbackModal();
+                    document.getElementById('fbMessage').value = '';
+                } else {
+                    const data = await res.json();
+                    alert('Failed to send: ' + (data.error || 'Unknown error'));
+                }
+            } catch (e) {
+                alert('Connection error.');
+                console.error(e);
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        };
+
+        const closeFbBtn = document.getElementById('closeFbBtn');
+        if (closeFbBtn) closeFbBtn.addEventListener('click', window.closeFeedbackModal);
+    </script>
+</body>
+
+</html>
